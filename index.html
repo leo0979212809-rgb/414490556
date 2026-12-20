@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maze Pathfinding Report: BFS vs. Flood Fill</title>
+<style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --border: #cbd5e1;
+  --border-soft: #e2e8f0;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent-bfs: #2563eb;
+  --accent-bfs-soft: #dbeafe;
+  --accent-ff: #0d9488;
+  --accent-ff-soft: #ccfbf1;
+  --wall: #1e293b;
+  --path-bfs: #ef4444;
+  --path-ff: #f97316;
+  --start: #10b981;
+  --end: #dc2626;
+  --unexp: #f59e0b;
+  --code-bg: #0f172a;
+  --code-text: #e2e8f0;
+  --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #131c2e;
+  --surface-alt: #1b263d;
+  --border: #334155;
+  --border-soft: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent-bfs: #3b82f6;
+  --accent-bfs-soft: #1e3a5f;
+  --accent-ff: #14b8a6;
+  --accent-ff-soft: #114340;
+  --wall: #020617;
+  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+.container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 16px; background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 16px; padding: 20px 24px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.title-group h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em; }
+.title-group p { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.badge {
+  font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+  background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 0.85rem; font-weight: 600; padding: 7px 14px; border-radius: 9px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  cursor: pointer; transition: all 0.15s ease;
+}
+.btn:hover { background: var(--surface-alt); border-color: var(--accent-bfs); }
+.btn.primary { background: var(--accent-bfs); color: #fff; border-color: var(--accent-bfs); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 5px 10px; font-size: 0.8rem; }
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 12px; padding: 6px; box-shadow: var(--shadow);
+}
+.tab-btn {
+  flex: 1 1 160px; padding: 10px 14px; border: none; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 0.9rem; font-weight: 700;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface-alt); }
+.tab-btn.active { background: var(--accent-bfs); color: #fff; }
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 10px; }
+.card h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 8px; }
+.controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 14px; padding: 14px 18px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.ctrl-group { display: flex; align-items: center; gap: 8px; }
+.scrubber-wrap { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; }
+.scrubber-wrap input[type="range"] { flex: 1; accent-color: var(--accent-bfs); cursor: pointer; }
+.toggle-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: var(--muted); cursor: pointer; user-select: none; }
+.sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 18px; }
+.sim-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.algo-tag {
+  display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 6px; letter-spacing: 0.04em;
+}
+.tag-bfs { background: var(--accent-bfs-soft); color: var(--accent-bfs); }
+.tag-ff { background: var(--accent-ff-soft); color: var(--accent-ff); }
+.status-pill {
+  font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted);
+  white-space: nowrap;
+}
+.status-pill.done { background: #dcfce7; color: #166534; border-color: #86efac; }
+.maze-wrap { position: relative; width: 100%; max-width: 520px; margin: 0 auto 12px; }
+.maze-board {
+  display: grid; width: 100%; aspect-ratio: 1 / 1; border: 2px solid var(--wall);
+  border-radius: 8px; overflow: hidden; background: var(--surface-alt);
+}
+.cell {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  border: 0.5px solid rgba(148, 163, 184, 0.35);
+  font-size: clamp(8px, 1.05vw, 12px); font-weight: 700; user-select: none;
+  transition: background-color 0.14s ease;
+}
+.cell.wall { background: var(--wall); border-color: rgba(15, 23, 42, 0.5); }
+.cell.open { background: var(--surface-alt); color: var(--muted); }
+.cell.start { background: var(--start) !important; color: #fff !important; }
+.cell.end { background: var(--end) !important; color: #fff !important; }
+.cell.unexp { background: var(--unexp) !important; color: #0f172a !important; box-shadow: inset 0 0 0 2px #92400e; }
+.cell.active { box-shadow: inset 0 0 0 3px #facc15, 0 0 8px rgba(250, 204, 21, 0.9); z-index: 3; }
+.path-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4;
+}
+.stats-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+}
+.stat-box {
+  background: var(--surface-alt); border: 1px solid var(--border-soft);
+  border-radius: 9px; padding: 8px 10px; text-align: center;
+}
+.stat-box .k { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+.stat-box .v { font-size: 1.05rem; font-weight: 800; margin-top: 1px; }
+.queue-box {
+  background: var(--surface-alt); border: 1px solid var(--border-soft);
+  border-radius: 10px; padding: 10px 12px;
+}
+.queue-title {
+  display: flex; justify-content: space-between; font-size: 0.78rem;
+  font-weight: 700; color: var(--muted); margin-bottom: 6px;
+}
+.queue-strip {
+  display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+  min-height: 32px;
+}
+.q-node {
+  flex: 0 0 auto; font-size: 0.75rem; font-weight: 700; padding: 4px 8px;
+  border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.q-node.front { border-color: var(--accent-bfs); background: var(--accent-bfs-soft); color: var(--accent-bfs); }
+.q-empty { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+.legend {
+  display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: var(--muted);
+  margin-top: 14px; justify-content: center;
+}
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; border: 1px solid rgba(15,23,42,0.2); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow);
+}
+.kpi-card .label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+.kpi-card .val { font-size: 1.65rem; font-weight: 800; margin-top: 4px; }
+.kpi-card .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); text-align: left; }
+th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); background: var(--surface-alt); }
+tr:last-child td { border-bottom: none; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.84em; background: var(--surface-alt); border: 1px solid var(--border-soft);
+  padding: 1px 5px; border-radius: 4px;
+}
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+.fig-card {
+  background: var(--surface); border: 1px solid var(--border-soft);
+  border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column;
+}
+.fig-card.wide { grid-column: 1 / -1; }
+.fig-img-wrap { background: #fff; padding: 10px; cursor: zoom-in; border-bottom: 1px solid var(--border-soft); }
+.fig-img-wrap img { width: 100%; height: auto; display: block; border-radius: 6px; }
+.fig-meta { padding: 14px 16px; }
+.fig-meta h3 { font-size: 0.98rem; margin-bottom: 4px; }
+.fig-meta p { font-size: 0.83rem; color: var(--muted); }
+.fig-fallback {
+  padding: 28px; text-align: center; color: var(--muted); font-size: 0.85rem;
+  background: var(--surface-alt);
+}
+.code-toolbar {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 10px; margin-bottom: 10px;
+}
+.code-tabs { display: flex; gap: 6px; }
+pre.code-view {
+  background: var(--code-bg); color: var(--code-text); border-radius: 10px;
+  padding: 16px; overflow: auto; max-height: 540px; font-size: 0.82rem; line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.tok-kw { color: #93c5fd; font-weight: 600; }
+.tok-ty { color: #5eead4; }
+.tok-str { color: #fde68a; }
+.tok-num { color: #fca5a5; }
+.tok-pp { color: #c4b5fd; }
+.tok-fn { color: #7dd3fc; }
+.svg-wrap { width: 100%; overflow-x: auto; }
+.lightbox {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.86);
+  display: none; align-items: center; justify-content: center; padding: 24px; z-index: 999;
+}
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 95vw; max-height: 92vh; border-radius: 10px; background: #fff; }
+.err-banner {
+  background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+  padding: 18px 20px; border-radius: 12px; margin-bottom: 18px; font-size: 0.92rem;
+}
+.hover-readout {
+  font-size: 0.78rem; color: var(--muted); text-align: center; min-height: 18px; margin-bottom: 8px;
+}
+footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>Maze Pathfinding: BFS vs. Flood Fill</h1>
+      <p>Interactive Algorithm Presentation · C Engine → Python Visualizer → GitHub Pages</p>
+    </div>
+    <div class="header-actions">
+      <span class="badge" id="built-badge">Built: --</span>
+      <button class="btn small" id="theme-toggle" type="button">Dark Mode</button>
+    </div>
+  </header>
+
+  <div id="missing-data" class="err-banner" style="display:none;">
+    <strong>data.js not loaded.</strong> Run <code>python visualize_and_build.py</code> inside the project folder to compile <code>bfs.c</code> and <code>floodfill.c</code>, generate the PNG charts, and create <code>data.js</code>.
+  </div>
+
+  <nav class="tabs" id="main-tabs">
+    <button class="tab-btn active" data-tab="sim" type="button">1. Interactive Simulator</button>
+    <button class="tab-btn" data-tab="cmp" type="button">2. Comparison &amp; Analysis</button>
+    <button class="tab-btn" data-tab="py" type="button">3. Python Output Figures</button>
+    <button class="tab-btn" data-tab="code" type="button">4. Architecture &amp; C Code</button>
+  </nav>
+
+  <section class="panel active" id="panel-sim">
+    <div class="controls">
+      <div class="ctrl-group">
+        <button class="btn primary" id="btn-play" type="button">Play</button>
+        <button class="btn" id="btn-prev" type="button">Prev</button>
+        <button class="btn" id="btn-next" type="button">Next</button>
+        <button class="btn" id="btn-end" type="button">End</button>
+        <button class="btn" id="btn-reset" type="button">Reset</button>
+      </div>
+      <div class="scrubber-wrap">
+        <span class="badge" id="step-label">Step 0 / 0</span>
+        <input id="step-slider" type="range" min="0" max="1" value="0">
+      </div>
+      <div class="ctrl-group">
+        <label class="toggle-label">Speed
+          <select id="speed-select" class="btn small">
+            <option value="360">Slow</option>
+            <option value="140" selected>Normal</option>
+            <option value="55">Fast</option>
+            <option value="20">Turbo</option>
+          </select>
+        </label>
+        <label class="toggle-label"><input type="checkbox" id="opt-dist" checked> Distances</label>
+        <label class="toggle-label"><input type="checkbox" id="opt-path" checked> Route</label>
+        <label class="toggle-label"><input type="checkbox" id="opt-unexp" checked> Unexpanded</label>
+      </div>
+    </div>
+
+    <div class="sim-grid">
+      <div class="card">
+        <div class="sim-header">
+          <div>
+            <span class="algo-tag tag-bfs">bfs.c</span>
+            <h2 id="bfs-title" style="margin-top:4px;">BFS (Early Stop)</h2>
+            <p style="font-size:0.8rem;color:var(--muted);" id="bfs-sub"></p>
+          </div>
+          <span class="status-pill" id="bfs-status">Ready</span>
+        </div>
+        <div class="hover-readout" id="bfs-hover">Hover any cell to inspect coordinates &amp; distance</div>
+        <div class="maze-wrap">
+          <div class="maze-board" id="bfs-grid"></div>
+          <svg class="path-overlay" id="bfs-svg"></svg>
+        </div>
+        <div class="stats-row" id="bfs-stats"></div>
+        <div class="queue-box">
+          <div class="queue-title">
+            <span>Linked-List Queue FIFO (<code>iniqueue</code> / <code>inqueue</code> / <code>outqueue</code>)</span>
+            <span id="bfs-qlen">Size: 0</span>
+          </div>
+          <div class="queue-strip" id="bfs-qstrip"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sim-header">
+          <div>
+            <span class="algo-tag tag-ff">floodfill.c</span>
+            <h2 id="ff-title" style="margin-top:4px;">Flood Fill (Full Region)</h2>
+            <p style="font-size:0.8rem;color:var(--muted);" id="ff-sub"></p>
+          </div>
+          <span class="status-pill" id="ff-status">Ready</span>
+        </div>
+        <div class="hover-readout" id="ff-hover">Hover any cell to inspect coordinates &amp; distance</div>
+        <div class="maze-wrap">
+          <div class="maze-board" id="ff-grid"></div>
+          <svg class="path-overlay" id="ff-svg"></svg>
+        </div>
+        <div class="stats-row" id="ff-stats"></div>
+        <div class="queue-box">
+          <div class="queue-title">
+            <span>Linked-List Queue FIFO (<code>iniqueue</code> / <code>inqueue</code> / <code>outqueue</code>)</span>
+            <span id="ff-qlen">Size: 0</span>
+          </div>
+          <div class="queue-strip" id="ff-qstrip"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--wall)"></i> Wall (1)</span>
+      <span><i class="swatch" style="background:var(--start)"></i> Start (S)</span>
+      <span><i class="swatch" style="background:var(--end)"></i> End (E)</span>
+      <span><i class="swatch" style="background:#3b82f6"></i> BFS Wavefront</span>
+      <span><i class="swatch" style="background:#0d9488"></i> Flood Fill Wave</span>
+      <span><i class="swatch" style="background:var(--unexp);border-color:#92400e"></i> Discovered, Not Dequeued</span>
+      <span><i class="swatch" style="background:#facc15"></i> Current Dequeued Node</span>
+      <span><i class="swatch" style="background:var(--path-bfs)"></i> BFS Route</span>
+      <span><i class="swatch" style="background:var(--path-ff)"></i> Flood Fill Route</span>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-cmp">
+    <div class="kpi-grid" id="cmp-kpis"></div>
+    <div class="card">
+      <h2>Exploration &amp; Route Metrics Chart</h2>
+      <div class="svg-wrap" id="cmp-chart-wrap"></div>
+    </div>
+    <div class="card">
+      <h2>Side-by-Side Specification &amp; Strategy Comparison</h2>
+      <div style="overflow-x:auto;">
+        <table id="cmp-table"></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-py">
+    <div class="card">
+      <h2>Python Matplotlib Showcase</h2>
+      <p style="font-size:0.88rem;color:var(--muted);">
+        All figures below are generated automatically by <code>visualize_and_build.py</code> after compiling and running <code>bfs.c</code> and <code>floodfill.c</code> with <code>--json</code>. Click any figure to zoom in during your presentation.
+      </p>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </section>
+
+  <section class="panel" id="panel-code">
+    <div class="card">
+      <h2>C → Python → Web Automated Pipeline</h2>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 920 130" width="100%" style="max-width:920px;display:block;margin:8px auto;">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <rect x="10" y="20" width="160" height="86" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+          <text x="90" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">C Source Files</text>
+          <text x="90" y="72" text-anchor="middle" font-size="11.5" fill="#1e40af">bfs.c &amp; floodfill.c</text>
+          <text x="90" y="90" text-anchor="middle" font-size="10.5" fill="#334155">Edit maze / rules here</text>
+
+          <line x1="170" y1="63" x2="210" y2="63" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="214" y="20" width="150" height="86" rx="12" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+          <text x="289" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#312e81">gcc + --json</text>
+          <text x="289" y="72" text-anchor="middle" font-size="11.5" fill="#3730a3">Compile &amp; Execute</text>
+          <text x="289" y="90" text-anchor="middle" font-size="10.5" fill="#334155">Structured stdout JSON</text>
+
+          <line x1="364" y1="63" x2="404" y2="63" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="408" y="20" width="176" height="86" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+          <text x="496" y="48" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">visualize_and_build.py</text>
+          <text x="496" y="70" text-anchor="middle" font-size="11.5" fill="#0f766e">subprocess + matplotlib</text>
+          <text x="496" y="88" text-anchor="middle" font-size="10.5" fill="#334155">Builds charts &amp; data.js</text>
+
+          <line x1="584" y1="63" x2="624" y2="63" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="628" y="20" width="128" height="86" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="692" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Artifacts</text>
+          <text x="692" y="72" text-anchor="middle" font-size="11.5" fill="#b45309">4 × PNG + data.js</text>
+          <text x="692" y="90" text-anchor="middle" font-size="10.5" fill="#334155">Live code + metrics</text>
+
+          <line x1="756" y1="63" x2="796" y2="63" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+          <rect x="800" y="20" width="110" height="86" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+          <text x="855" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">index.html</text>
+          <text x="855" y="72" text-anchor="middle" font-size="11" fill="#15803d">GitHub Pages</text>
+          <text x="855" y="90" text-anchor="middle" font-size="10.5" fill="#334155">or local offline</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="code-toolbar">
+        <div class="code-tabs">
+          <button class="btn small primary" id="code-tab-bfs" type="button">bfs.c</button>
+          <button class="btn small" id="code-tab-ff" type="button">floodfill.c</button>
+        </div>
+        <div class="ctrl-group">
+          <button class="btn small" id="btn-copy-code" type="button">Copy Source</button>
+          <button class="btn small" id="btn-dl-code" type="button">Download File</button>
+        </div>
+      </div>
+      <pre class="code-view" id="code-view"></pre>
+    </div>
+  </section>
+
+  <footer>Maze Pathfinding Presentation · Generated dynamically from <code>data.js</code> · Works offline &amp; on GitHub Pages</footer>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <img id="lightbox-img" alt="Zoomed chart">
+</div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  const D = window.MAZE_DATA;
+  const $ = (id) => document.getElementById(id);
+
+  // Theme toggle
+  const themeBtn = $("theme-toggle");
+  themeBtn.addEventListener("click", () => {
+    const html = document.documentElement;
+    const dark = html.getAttribute("data-theme") === "dark";
+    html.setAttribute("data-theme", dark ? "light" : "dark");
+    themeBtn.textContent = dark ? "Dark Mode" : "Light Mode";
+  });
+
+  // Main tab switching
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      $("panel-" + btn.dataset.tab).classList.add("active");
+      if (btn.dataset.tab === "sim") {
+        renderPathOverlay("bfs", state.step);
+        renderPathOverlay("ff", state.step);
+      }
+    });
+  });
+
+  // Lightbox
+  const lightbox = $("lightbox");
+  lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") lightbox.classList.remove("open");
+  });
+
+  if (!D || !D.bfs || !D.floodfill) {
+    $("missing-data").style.display = "block";
+    return;
+  }
+
+  $("built-badge").textContent = "Built: " + (D.generatedAt || "Unknown");
+
+  // Reconstruct step-by-step FIFO snapshots matching C output
+  function buildTrace(algo) {
+    const rows = algo.rows;
+    const cols = algo.cols;
+    const maze = algo.maze;
+    const dist = algo.dist;
+    const dirs = algo.dirs || [[-1,0],[1,0],[0,-1],[0,1]];
+    const [sr, sc] = algo.start;
+    const [er, ec] = algo.end;
+    const order = algo.order || [];
+    const seen = Array.from({ length: rows }, () => Array(cols).fill(false));
+    const q = [];
+    const snapshots = [];
+
+    if (maze[sr][sc] === 0 && dist[sr][sc] === 0) {
+      seen[sr][sc] = true;
+      q.push([sr, sc, 0]);
+    }
+    const discSet = new Set(seen[sr][sc] ? [sr + "," + sc] : []);
+    const deqSet = new Set();
+
+    snapshots.push({
+      active: null,
+      discovered: new Set(discSet),
+      dequeued: new Set(deqSet),
+      queue: q.slice(),
+      done: false,
+      foundGoal: false,
+    });
+
+    for (let t = 0; t < order.length; t++) {
+      const [cr, cc, cd] = order[t];
+      const idx = q.findIndex((item) => item[0] === cr && item[1] === cc);
+      if (idx >= 0) q.splice(idx, 1);
+      deqSet.add(cr + "," + cc);
+
+      const isGoal = cr === er && cc === ec;
+      const stopNow = algo.file === "bfs.c" && isGoal;
+      if (!stopNow) {
+        for (const [dr, dc] of dirs) {
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && maze[nr][nc] === 0 && !seen[nr][nc]) {
+            if (dist[nr][nc] === cd + 1) {
+              seen[nr][nc] = true;
+              discSet.add(nr + "," + nc);
+              q.push([nr, nc, dist[nr][nc]]);
+            }
+          }
+        }
+      }
+      snapshots.push({
+        active: [cr, cc, cd],
+        discovered: new Set(discSet),
+        dequeued: new Set(deqSet),
+        queue: q.slice(),
+        done: t === order.length - 1,
+        foundGoal: stopNow,
+      });
+    }
+    return snapshots;
+  }
+
+  const traces = {
+    bfs: buildTrace(D.bfs),
+    ff: buildTrace(D.floodfill),
+  };
+  const maxStep = Math.max(traces.bfs.length - 1, traces.ff.length - 1);
+
+  const state = {
+    step: maxStep,
+    timer: null,
+    activeCode: "bfs",
+  };
+
+  function getCellColor(key, d, maxD) {
+    const ratio = maxD > 0 ? d / maxD : 0;
+    if (key === "bfs") {
+      const l = 91 - ratio * 44;
+      const s = 88 - ratio * 10;
+      return `hsl(214, ${s}%, ${l}%)`;
+    } else {
+      const l = 90 - ratio * 44;
+      const s = 68 + ratio * 12;
+      return `hsl(174, ${s}%, ${l}%)`;
+    }
+  }
+
+  function buildGridDOM(key, algo) {
+    const grid = $(key + "-grid");
+    grid.style.gridTemplateColumns = `repeat(${algo.cols}, 1fr)`;
+    grid.style.gridTemplateRows = `repeat(${algo.rows}, 1fr)`;
+    grid.innerHTML = "";
+    const hoverEl = $(key + "-hover");
+    for (let r = 0; r < algo.rows; r++) {
+      for (let c = 0; c < algo.cols; c++) {
+        const div = document.createElement("div");
+        div.className = "cell " + (algo.maze[r][c] === 1 ? "wall" : "open");
+        div.id = `${key}-c-${r}-${c}`;
+        div.addEventListener("mouseenter", () => {
+          const v = algo.dist[r][c];
+          if (algo.maze[r][c] === 1) {
+            hoverEl.textContent = `(${r}, ${c}) · Wall (1)`;
+          } else if (v === -1) {
+            hoverEl.textContent = `(${r}, ${c}) · Unreachable Open Cell`;
+          } else {
+            hoverEl.textContent = `(${r}, ${c}) · Open Path · dist = ${v}`;
+          }
+        });
+        grid.appendChild(div);
+      }
+    }
+    grid.addEventListener("mouseleave", () => {
+      hoverEl.textContent = "Hover any cell to inspect coordinates & distance";
+    });
+    $(key + "-title").textContent = algo.name;
+    $(key + "-sub").textContent = `${algo.rows}×${algo.cols} · Start (${algo.start[0]},${algo.start[1]}) → End (${algo.end[0]},${algo.end[1]})${algo.hasBorder ? " · Sentinel Border" : ""}`;
+  }
+
+  function renderPathOverlay(key, globalStep) {
+    const algo = key === "bfs" ? D.bfs : D.floodfill;
+    const svg = $(key + "-svg");
+    const trace = traces[key];
+    const sIdx = Math.min(globalStep, trace.length - 1);
+    const snap = trace[sIdx];
+    const showPath = $("opt-path").checked && snap.done && algo.found && algo.path.length > 0;
+    svg.setAttribute("viewBox", `0 0 ${algo.cols * 10} ${algo.rows * 10}`);
+    svg.innerHTML = "";
+    if (!showPath) return;
+    const pts = algo.path.map(([r, c]) => `${c * 10 + 5},${r * 10 + 5}`).join(" ");
+    const pl = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    pl.setAttribute("points", pts);
+    pl.setAttribute("fill", "none");
+    pl.setAttribute("stroke", key === "bfs" ? "#ef4444" : "#f97316");
+    pl.setAttribute("stroke-width", "3.2");
+    pl.setAttribute("stroke-linecap", "round");
+    pl.setAttribute("stroke-linejoin", "round");
+    pl.setAttribute("opacity", "0.94");
+    svg.appendChild(pl);
+  }
+
+  function renderAlgo(key, globalStep) {
+    const algo = key === "bfs" ? D.bfs : D.floodfill;
+    const trace = traces[key];
+    const sIdx = Math.min(globalStep, trace.length - 1);
+    const snap = trace[sIdx];
+    const showDist = $("opt-dist").checked;
+    const showUnexp = $("opt-unexp").checked;
+    const maxD = Math.max(1, ...algo.dist.flat().filter((v) => v >= 0));
+    const unexpSet = new Set((algo.unexpanded || []).map(([r, c]) => r + "," + c));
+
+    for (let r = 0; r < algo.rows; r++) {
+      for (let c = 0; c < algo.cols; c++) {
+        const el = $(`${key}-c-${r}-${c}`);
+        if (algo.maze[r][c] === 1) continue;
+        const coord = r + "," + c;
+        const isStart = r === algo.start[0] && c === algo.start[1];
+        const isEnd = r === algo.end[0] && c === algo.end[1];
+        const isActive = snap.active && snap.active[0] === r && snap.active[1] === c;
+        const isDisc = snap.discovered.has(coord);
+        const isUnexpHighlight = showUnexp && snap.done && unexpSet.has(coord);
+
+        el.className = "cell open";
+        el.style.backgroundColor = "";
+        el.style.color = "";
+        el.textContent = "";
+
+        if (isStart) {
+          el.classList.add("start");
+          el.textContent = "S";
+        } else if (isEnd) {
+          el.classList.add("end");
+          el.textContent = showDist && isDisc && snap.done ? "E" : "E";
+        } else if (isUnexpHighlight) {
+          el.classList.add("unexp");
+          if (showDist) el.textContent = algo.dist[r][c];
+        } else if (isDisc) {
+          const d = algo.dist[r][c];
+          el.style.backgroundColor = getCellColor(key, d, maxD);
+          el.style.color = d / maxD > 0.56 ? "#ffffff" : "#0f172a";
+          if (showDist) el.textContent = d;
+        }
+        if (isActive && !isStart && !isEnd) {
+          el.classList.add("active");
+        } else if (isActive) {
+          el.classList.add("active");
+        }
+      }
+    }
+
+    const status = $(key + "-status");
+    if (sIdx === 0) {
+      status.textContent = "Initialized";
+      status.className = "status-pill";
+    } else if (snap.done) {
+      status.textContent = snap.foundGoal ? "Goal Break" : "Region Filled";
+      status.className = "status-pill done";
+    } else {
+      status.textContent = `Dequeue #${sIdx}`;
+      status.className = "status-pill";
+    }
+
+    const expCount = snap.done ? algo.expanded : sIdx;
+    const activeText = snap.active ? `(${snap.active[0]},${snap.active[1]})` : "—";
+    const distText = snap.active ? snap.active[2] : "—";
+    $(key + "-stats").innerHTML = `
+      <div class="stat-box"><div class="k">Dequeue Step</div><div class="v">${sIdx} / ${trace.length - 1}</div></div>
+      <div class="stat-box"><div class="k">Active Cell</div><div class="v">${activeText}</div></div>
+      <div class="stat-box"><div class="k">Current Dist</div><div class="v">${distText}</div></div>
+      <div class="stat-box"><div class="k">Discovered</div><div class="v">${snap.discovered.size}</div></div>
+      <div class="stat-box"><div class="k">Expanded</div><div class="v">${expCount}</div></div>
+      <div class="stat-box"><div class="k">Min Steps</div><div class="v">${algo.found ? algo.steps : "N/A"}</div></div>
+    `;
+
+    $(key + "-qlen").textContent = `Size: ${snap.queue.length}`;
+    const qstrip = $(key + "-qstrip");
+    if (snap.queue.length === 0) {
+      qstrip.innerHTML = `<span class="q-empty">${snap.done ? "Queue cleared (delqueue)" : "Queue empty"}</span>`;
+    } else {
+      qstrip.innerHTML = snap.queue
+        .slice(0, 14)
+        .map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front" : ""}">(${r},${c})·d=${d}</span>`)
+        .join("") + (snap.queue.length > 14 ? `<span class="q-empty">+${snap.queue.length - 14} more</span>` : "");
+    }
+
+    renderPathOverlay(key, globalStep);
+  }
+
+  function setStep(s) {
+    state.step = Math.max(0, Math.min(maxStep, s));
+    $("step-slider").value = state.step;
+    $("step-label").textContent = `Step ${state.step} / ${maxStep}`;
+    renderAlgo("bfs", state.step);
+    renderAlgo("ff", state.step);
+  }
+
+  function stopPlay() {
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    $("btn-play").textContent = "Play";
+  }
+
+  $("btn-play").addEventListener("click", () => {
+    if (state.timer) {
+      stopPlay();
+      return;
+    }
+    if (state.step >= maxStep) setStep(0);
+    $("btn-play").textContent = "Pause";
+    const tick = () => {
+      if (state.step >= maxStep) {
+        stopPlay();
+        return;
+      }
+      setStep(state.step + 1);
+    };
+    state.timer = setInterval(tick, Number($("speed-select").value));
+  });
+  $("speed-select").addEventListener("change", () => {
+    if (state.timer) {
+      stopPlay();
+      $("btn-play").click();
+    }
+  });
+  $("btn-prev").addEventListener("click", () => { stopPlay(); setStep(state.step - 1); });
+  $("btn-next").addEventListener("click", () => { stopPlay(); setStep(state.step + 1); });
+  $("btn-reset").addEventListener("click", () => { stopPlay(); setStep(0); });
+  $("btn-end").addEventListener("click", () => { stopPlay(); setStep(maxStep); });
+  $("step-slider").max = maxStep;
+  $("step-slider").addEventListener("input", (e) => { stopPlay(); setStep(Number(e.target.value)); });
+  ["opt-dist", "opt-path", "opt-unexp"].forEach((id) => {
+    $(id).addEventListener("change", () => setStep(state.step));
+  });
+
+  // Comparison view
+  function renderComparison() {
+    const b = D.bfs;
+    const f = D.floodfill;
+    $("cmp-kpis").innerHTML = `
+      <div class="kpi-card"><div class="label">Shortest Route Length</div><div class="val">${b.steps} vs ${f.steps}</div><div class="sub">Steps from Start to End</div></div>
+      <div class="kpi-card"><div class="label">Discovered Nodes</div><div class="val">${b.discovered} vs ${f.discovered}</div><div class="sub">Cells with <code>dist != -1</code></div></div>
+      <div class="kpi-card"><div class="label">Dequeued Nodes</div><div class="val">${b.dequeued} vs ${f.dequeued}</div><div class="sub">Removed via <code>outqueue()</code></div></div>
+      <div class="kpi-card"><div class="label">Expanded Nodes</div><div class="val">${b.expanded} vs ${f.expanded}</div><div class="sub">Ran 4-direction neighbor loop</div></div>
+    `;
+
+    // Dynamic SVG Grouped Bar Chart
+    const metrics = [
+      { label: "Shortest Steps", b: b.steps, f: f.steps },
+      { label: "Discovered", b: b.discovered, f: f.discovered },
+      { label: "Dequeued", b: b.dequeued, f: f.dequeued },
+      { label: "Expanded", b: b.expanded, f: f.expanded },
+    ];
+    const maxV = Math.max(10, ...metrics.flatMap((m) => [m.b, m.f])) * 1.18;
+    const W = 760, H = 300, padL = 56, padR = 24, padT = 32, padB = 54;
+    const chartW = W - padL - padR;
+    const chartH = H - padT - padB;
+    const grpW = chartW / metrics.length;
+    const barW = Math.min(54, grpW * 0.28);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:780px;display:block;margin:0 auto;">`;
+    for (let i = 0; i <= 4; i++) {
+      const val = Math.round((maxV / 4) * i);
+      const y = padT + chartH - (val / maxV) * chartH;
+      svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="4,4" stroke-width="1"/>`;
+      svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${val}</text>`;
+    }
+    metrics.forEach((m, idx) => {
+      const cx = padL + grpW * idx + grpW / 2;
+      const hb = (m.b / maxV) * chartH;
+      const hf = (m.f / maxV) * chartH;
+      svg += `<rect x="${cx - barW - 4}" y="${padT + chartH - hb}" width="${barW}" height="${hb}" rx="5" fill="#2563eb"/>`;
+      svg += `<text x="${cx - barW / 2 - 4}" y="${padT + chartH - hb - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${m.b}</text>`;
+      svg += `<rect x="${cx + 4}" y="${padT + chartH - hf}" width="${barW}" height="${hf}" rx="5" fill="#0d9488"/>`;
+      svg += `<text x="${cx + barW / 2 + 4}" y="${padT + chartH - hf - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${m.f}</text>`;
+      svg += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${m.label}</text>`;
+    });
+    svg += `<rect x="${W - 250}" y="4" width="12" height="12" rx="2" fill="#2563eb"/><text x="${W - 232}" y="14" font-size="11.5" font-weight="600" fill="currentColor">BFS (bfs.c)</text>`;
+    svg += `<rect x="${W - 140}" y="4" width="12" height="12" rx="2" fill="#0d9488"/><text x="${W - 122}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Flood Fill (floodfill.c)</text>`;
+    svg += `</svg>`;
+    $("cmp-chart-wrap").innerHTML = svg;
+
+    $("cmp-table").innerHTML = `
+      <thead><tr><th>Criterion</th><th>BFS (<code>bfs.c</code>)</th><th>Flood Fill (<code>floodfill.c</code>)</th></tr></thead>
+      <tbody>
+        <tr><td>Grid Dimensions</td><td>${b.rows} × ${b.cols}</td><td>${f.rows} × ${f.cols}${f.hasBorder ? " (outer wall border)" : ""}</td></tr>
+        <tr><td>Start → End</td><td><code>(${b.start[0]}, ${b.start[1]}) → (${b.end[0]}, ${b.end[1]})</code></td><td><code>(${f.start[0]}, ${f.start[1]}) → (${f.end[0]}, ${f.end[1]})</code></td></tr>
+        <tr><td>Shortest Path Length</td><td><strong>${b.steps} steps</strong> (${b.path.length} nodes)</td><td><strong>${f.steps} steps</strong> (${f.path.length} nodes)</td></tr>
+        <tr><td>Discovered Cells</td><td>${b.discovered}</td><td>${f.discovered}</td></tr>
+        <tr><td>Dequeued Cells</td><td>${b.dequeued}</td><td>${f.dequeued}</td></tr>
+        <tr><td>Expanded Cells (4-dir checks)</td><td>${b.expanded}</td><td>${f.expanded}</td></tr>
+        <tr><td>Stopping Strategy</td><td>Single-target search: <code>break</code> on goal</td><td>Full-region fill: runs until queue is empty</td></tr>
+        <tr><td>Route Reconstruction</td><td><code>parent[][]</code> array backtracking</td><td><code>dist - 1</code> neighbor backtracking</td></tr>
+        <tr><td>Boundary Handling</td><td>Explicit bounds check in loop</td><td>Sentinel wall border + <code>inRange()</code></td></tr>
+        <tr><td>Queue Data Structure</td><td>Linked List (<code>iniqueue / isempty / inqueue / outqueue / delqueue</code>)</td><td>Unified Linked List (<code>bfs.c</code> naming)</td></tr>
+      </tbody>
+    `;
+  }
+
+  // Python Output Figures Gallery
+  function renderGallery() {
+    const c = D.charts || {};
+    const items = [
+      { key: "overview", wide: true, title: "Report #5 — Python Showcase (1×3 Overview)", desc: "Aligned Original Maze, BFS early-stop result, and Flood Fill full distance heatmap generated directly by matplotlib." },
+      { key: "bfs", wide: false, title: "Report #2 — BFS Route & Wavefront Matrix", desc: "Shortest route map alongside the exact distance matrix highlighting discovered-but-not-dequeued cell(s)." },
+      { key: "floodfill", wide: false, title: "Report #3 — Flood Fill Full Region Heatmap", desc: "Complete 15×15 distance matrix including the sentinel wall border and backtracked shortest path." },
+      { key: "comparison", wide: true, title: "Report #4 — Algorithm Comparison Chart", desc: "Grouped bar comparison across Shortest Steps, Discovered Nodes, Dequeued Nodes, and Expanded Nodes." },
+    ];
+    const grid = $("gallery-grid");
+    grid.innerHTML = "";
+    items.forEach((it) => {
+      const src = c[it.key] || "";
+      const card = document.createElement("div");
+      card.className = "fig-card" + (it.wide ? " wide" : "");
+      card.innerHTML = `
+        <div class="fig-img-wrap">
+          <img src="${src}" alt="${it.title}" loading="lazy">
+        </div>
+        <div class="fig-meta">
+          <h3>${it.title}</h3>
+          <p>${it.desc} (<code>${src}</code>)</p>
+        </div>
+      `;
+      const img = card.querySelector("img");
+      img.addEventListener("error", () => {
+        img.parentElement.innerHTML = `<div class="fig-fallback">Image <code>${src}</code> not found. Run <code>python visualize_and_build.py</code> to generate it.</div>`;
+      });
+      img.addEventListener("click", () => {
+        $("lightbox-img").src = src;
+        lightbox.classList.add("open");
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  // Code viewer with clean C syntax highlighting
+  function highlightC(code) {
+    const esc = code
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    const tokenRe = /(#[^\n]*|"(?:\\.|[^"\\])*"|\b(?:void|int|bool|char|return|if|else|for|while|break|continue|typedef|struct|static|true|false|NULL)\b|\b(?:point|node|queue)\b|\b(?:iniqueue|isempty|inqueue|outqueue|delqueue|floodFillBFS|tracePath|inRange|print_json|print_text|main|malloc|free|printf|memset|strcmp)\b|\b\d+\b)/g;
+    return esc.replace(tokenRe, (m) => {
+      if (m.startsWith("#")) return `<span class="tok-pp">${m}</span>`;
+      if (m.startsWith("\"")) return `<span class="tok-str">${m}</span>`;
+      if (/^\d+$/.test(m)) return `<span class="tok-num">${m}</span>`;
+      if (/^(point|node|queue)$/.test(m)) return `<span class="tok-ty">${m}</span>`;
+      if (/^(iniqueue|isempty|inqueue|outqueue|delqueue|floodFillBFS|tracePath|inRange|print_json|print_text|main|malloc|free|printf|memset|strcmp)$/.test(m)) {
+        return `<span class="tok-fn">${m}</span>`;
+      }
+      return `<span class="tok-kw">${m}</span>`;
+    });
+  }
+
+  function showCode(which) {
+    state.activeCode = which;
+    const isBfs = which === "bfs";
+    $("code-tab-bfs").classList.toggle("primary", isBfs);
+    $("code-tab-ff").classList.toggle("primary", !isBfs);
+    const src = isBfs ? D.bfs.source : D.floodfill.source;
+    $("code-view").innerHTML = highlightC(src || "// Source unavailable");
+  }
+
+  $("code-tab-bfs").addEventListener("click", () => showCode("bfs"));
+  $("code-tab-ff").addEventListener("click", () => showCode("ff"));
+  $("btn-copy-code").addEventListener("click", async () => {
+    const src = state.activeCode === "bfs" ? D.bfs.source : D.floodfill.source;
+    try {
+      await navigator.clipboard.writeText(src);
+      $("btn-copy-code").textContent = "Copied!";
+      setTimeout(() => ($("btn-copy-code").textContent = "Copy Source"), 1200);
+    } catch {
+      $("btn-copy-code").textContent = "Copy Failed";
+      setTimeout(() => ($("btn-copy-code").textContent = "Copy Source"), 1200);
+    }
+  });
+  $("btn-dl-code").addEventListener("click", () => {
+    const fname = state.activeCode === "bfs" ? "bfs.c" : "floodfill.c";
+    const src = state.activeCode === "bfs" ? D.bfs.source : D.floodfill.source;
+    const blob = new Blob([src], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  // Boot
+  buildGridDOM("bfs", D.bfs);
+  buildGridDOM("ff", D.floodfill);
+  setStep(maxStep);
+  renderComparison();
+  renderGallery();
+  showCode("bfs");
+  window.addEventListener("resize", () => {
+    renderPathOverlay("bfs", state.step);
+    renderPathOverlay("ff", state.step);
+  });
+})();
+</script>
+</body>
+</html>
