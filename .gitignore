@@ -1,0 +1,7 @@
+*.exe
+*.o
+bfs
+floodfill
+__pycache__/
+*.pyc
+.DS_Store
