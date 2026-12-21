@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>迷宮尋路專題：BFS → 動態 Flood Fill ＆ 雙源 BFS</title>
+<title>Maze Pathfinding Project: BFS → Dynamic Flood Fill &amp; Bidirectional BFS</title>
 <style>
 :root {
   --bg: #f1f5f9;
@@ -223,7 +223,7 @@ header {
   font-size: 0.78rem; color: var(--muted); text-align: center; min-height: 18px; margin-bottom: 8px;
 }
 
-/* Original Page 4 style code viewer */
+/* Code viewer */
 .code-toolbar {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: 10px; margin-bottom: 10px;
@@ -264,7 +264,7 @@ code {
   padding: 1px 5px; border-radius: 4px;
 }
 
-/* Page 4 notes grid */
+/* Notes grid */
 .notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .note-card {
   background: var(--surface-alt); border: 1px solid var(--border-soft);
@@ -280,19 +280,19 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
 <div class="container">
   <header>
     <div class="title-group">
-      <h1>迷宮尋路專題：BFS → 動態 Flood Fill ＆ 雙源 BFS</h1>
-      <p>基礎 BFS 原碼展示 · 兩大推廣演算法模擬 · 即時數據比較 · C 與 Python 整合流程</p>
+      <h1>Maze Pathfinding Project: BFS → Dynamic Flood Fill &amp; Bidirectional BFS</h1>
+      <p>Basic BFS Source · Dual Extended Algorithm Simulators · Live Performance Comparison · C &amp; Python Workflow</p>
     </div>
     <div class="header-actions">
-      <span class="badge">13 × 13 迷宮 · 免 data.js 直接運作</span>
-      <button class="btn small" id="theme-toggle" type="button">深色模式</button>
+      <span class="badge">13 × 13 Maze · Standalone (No data.js Required)</span>
+      <button class="btn small" id="theme-toggle" type="button">Dark Mode</button>
     </div>
   </header>
 
   <nav class="tabs" id="main-tabs">
-    <button class="tab-btn active" data-tab="p1" type="button">1. 基礎 BFS 與原始碼</button>
-    <button class="tab-btn" data-tab="p2" type="button">2. 推廣版：動態 FF ＆ 雙源 BFS</button>
-    <button class="tab-btn" data-tab="p3" type="button">3. 比較圖表與分析</button>
+    <button class="tab-btn active" data-tab="p1" type="button">1. Basic BFS &amp; Source Code</button>
+    <button class="tab-btn" data-tab="p2" type="button">2. Extensions: Dynamic FF &amp; Bidirectional BFS</button>
+    <button class="tab-btn" data-tab="p3" type="button">3. Comparison Charts &amp; Analysis</button>
     <button class="tab-btn" data-tab="p4" type="button">4. C 與 Python 整合流程</button>
   </nav>
 
@@ -311,16 +311,16 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
         <input id="bfs-slider" type="range" min="0" max="1" value="0">
       </div>
       <div class="ctrl-group">
-        <label class="toggle-label">速度
+        <label class="toggle-label">Speed
           <select id="bfs-speed" class="btn small">
-            <option value="320">慢</option>
-            <option value="120" selected>中</option>
-            <option value="45">快</option>
-            <option value="16">極快</option>
+            <option value="320">Slow</option>
+            <option value="120" selected>Medium</option>
+            <option value="45">Fast</option>
+            <option value="16">Ultra Fast</option>
           </select>
         </label>
-        <label class="toggle-label"><input type="checkbox" id="bfs-opt-dist" checked> 距離數值</label>
-        <label class="toggle-label"><input type="checkbox" id="bfs-opt-path" checked> 最短路徑</label>
+        <label class="toggle-label"><input type="checkbox" id="bfs-opt-dist" checked> Distances</label>
+        <label class="toggle-label"><input type="checkbox" id="bfs-opt-path" checked> Shortest Path</label>
       </div>
     </div>
 
@@ -330,43 +330,43 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
           <div class="sim-header">
             <div>
               <span class="algo-tag tag-bfs">bfs_5.c</span>
-              <h2 style="margin-top:4px;">基礎 BFS（單源・抵達終點提早停止）</h2>
-              <p style="font-size:0.8rem;color:var(--muted);">13 × 13 · 起點 (0,0) → 終點 (12,12) · 方向順序：下、上、右、左</p>
+              <h2 style="margin-top:4px;">Basic BFS (Single-Source · Early Stop at Goal)</h2>
+              <p style="font-size:0.8rem;color:var(--muted);">13 × 13 · Start (0,0) → End (12,12) · Direction order: Down, Up, Right, Left</p>
             </div>
             <span class="status-pill" id="bfs-status">Ready</span>
           </div>
-          <div class="hover-readout" id="bfs-hover">滑鼠移至任意格子可查看座標與距離</div>
+          <div class="hover-readout" id="bfs-hover">Hover over any cell to inspect coordinates and distance</div>
           <div class="maze-wrap">
             <div class="maze-board" id="bfs-grid"></div>
             <svg class="path-overlay" id="bfs-svg"></svg>
           </div>
           <div class="legend">
-            <span><i class="swatch" style="background:var(--wall)"></i> 牆壁 (1)</span>
-            <span><i class="swatch" style="background:var(--start)"></i> 起點 (S)</span>
-            <span><i class="swatch" style="background:var(--end)"></i> 終點 (E)</span>
-            <span><i class="swatch" style="background:#3b82f6"></i> 擴散波前</span>
-            <span><i class="swatch" style="background:var(--unexp);border-color:#92400e"></i> 已入隊但未出隊</span>
-            <span><i class="swatch" style="background:#facc15"></i> 當前出隊節點</span>
-            <span><i class="swatch" style="background:var(--path-bfs)"></i> 最短路徑（視覺輔助）</span>
+            <span><i class="swatch" style="background:var(--wall)"></i> Wall (1)</span>
+            <span><i class="swatch" style="background:var(--start)"></i> Start (S)</span>
+            <span><i class="swatch" style="background:var(--end)"></i> End (E)</span>
+            <span><i class="swatch" style="background:#3b82f6"></i> Expanded Frontier</span>
+            <span><i class="swatch" style="background:var(--unexp);border-color:#92400e"></i> Enqueued (Not Dequeued)</span>
+            <span><i class="swatch" style="background:#facc15"></i> Current Dequeued Node</span>
+            <span><i class="swatch" style="background:var(--path-bfs)"></i> Shortest Path (Visual Aid)</span>
           </div>
         </div>
 
         <div>
-          <h3>即時數據與 FIFO Queue 狀態</h3>
+          <h3>Live Metrics &amp; FIFO Queue State</h3>
           <div class="stats-row" id="bfs-stats" style="margin-top:10px;"></div>
           <div class="queue-box">
             <div class="queue-title">
-              <span>Linked-List Queue（<code>iniqueue</code> / <code>inqueue</code> / <code>outqueue</code>）</span>
+              <span>Linked-List Queue (<code>iniqueue</code> / <code>inqueue</code> / <code>outqueue</code>)</span>
               <span id="bfs-qlen">Size: 0</span>
             </div>
             <div class="queue-strip" id="bfs-qstrip"></div>
           </div>
           <div class="note-card" style="margin-top:14px;">
-            <h3>講解重點</h3>
+            <h3>Key Walkthrough Notes</h3>
             <ul>
-              <li><code>bfs_5.c</code> 僅維護 <code>dist[R][C]</code>（初值皆 <code>-1</code>）並直接輸出最少步數 <code>24</code>（上圖紅線為前端額外回溯輔助顯示）。</li>
-              <li>停機條件為出隊節點等於終點 <code>(12,12)</code> 時直接 <code>break</code>，因此執行結束後呼叫 <code>delqueue(&amp;q)</code> 釋放佇列中剩餘的節點。</li>
-              <li>四方向探索順序為 <code>dr = {1,-1,0,0}</code>、<code>dc = {0,0,1,-1}</code>（下、上、右、左，與 <code>floodfill_5.c</code> 一致）。</li>
+              <li><code>bfs_5.c</code> maintains only <code>dist[R][C]</code> (initialized to <code>-1</code>) and prints the minimum step count <code>24</code>. The red line above is reconstructed by the viewer as a visual aid.</li>
+              <li>Search terminates with <code>break</code> as soon as the dequeued node equals the goal <code>(12,12)</code>; <code>delqueue(&amp;q)</code> then frees any node still sitting in the queue.</li>
+              <li>The 4-neighbor expansion order is <code>dr = {1,-1,0,0}</code>, <code>dc = {0,0,1,-1}</code> (Down, Up, Right, Left — matching <code>floodfill_6.c</code>).</li>
             </ul>
           </div>
         </div>
@@ -374,7 +374,7 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
     </div>
 
     <div class="card">
-      <h2 style="margin-bottom:10px;">基礎 BFS 未經潤飾的原始碼</h2>
+      <h2 style="margin-bottom:10px;">Basic BFS Raw Source Code</h2>
       <div class="code-toolbar">
         <div class="code-tabs">
           <button class="btn small primary" type="button" id="p1-tab-bfs">bfs_5.c</button>
@@ -403,16 +403,16 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
         <input id="ext-slider" type="range" min="0" max="24" value="0">
       </div>
       <div class="ctrl-group">
-        <label class="toggle-label">速度
+        <label class="toggle-label">Speed
           <select id="ext-speed" class="btn small">
-            <option value="580">慢</option>
-            <option value="260" selected>中</option>
-            <option value="110">快</option>
+            <option value="580">Slow</option>
+            <option value="260" selected>Medium</option>
+            <option value="110">Fast</option>
           </select>
         </label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-dist" checked> 距離數值</label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-path" checked> 路徑線</label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-hidden" checked> 顯示未發現牆壁</label>
+        <label class="toggle-label"><input type="checkbox" id="ext-opt-dist" checked> Distances</label>
+        <label class="toggle-label"><input type="checkbox" id="ext-opt-path" checked> Path Line</label>
+        <label class="toggle-label"><input type="checkbox" id="ext-opt-hidden" checked> Show Undiscovered Walls</label>
       </div>
     </div>
 
@@ -421,19 +421,19 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
       <div class="card">
         <div class="sim-header">
           <div>
-            <span class="algo-tag tag-ff">floodfill_5.c</span>
-            <h2 style="margin-top:4px;">動態 Flood Fill（未知地圖＋感測重算）</h2>
-            <p style="font-size:0.8rem;color:var(--muted);">每步先用 <code>senseWalls()</code> 感測四鄰居，有新牆就從終點重跑 <code>floodFill()</code> · 方向順序：下、上、右、左</p>
+            <span class="algo-tag tag-ff">floodfill_6.c</span>
+            <h2 style="margin-top:4px;">Dynamic Flood Fill (Unknown Map + Sensing)</h2>
+            <p style="font-size:0.8rem;color:var(--muted);">Calls <code>senseWalls()</code> each step; re-runs <code>floodFill()</code> from goal on new walls · Order: Down, Up, Right, Left</p>
           </div>
           <span class="status-pill" id="ff-status">Ready</span>
         </div>
-        <div class="hover-readout" id="ff-hover">滑鼠移至任意格子可查看已知狀態與目前 dist</div>
+        <div class="hover-readout" id="ff-hover">Hover over any cell to inspect known state and current dist</div>
         <div class="maze-wrap">
           <div class="maze-board" id="ff-grid"></div>
           <svg class="path-overlay" id="ff-svg"></svg>
         </div>
         <div class="stats-row" id="ff-stats"></div>
-        <div class="event-banner" id="ff-event">等待啟動</div>
+        <div class="event-banner" id="ff-event">Waiting to start</div>
       </div>
 
       <!-- Bidirectional BFS -->
@@ -441,12 +441,12 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
         <div class="sim-header">
           <div>
             <span class="algo-tag tag-bi">bfs++.c</span>
-            <h2 style="margin-top:4px;">雙源 BFS（起終點同步按層擴散）</h2>
-            <p style="font-size:0.8rem;color:var(--muted);">每層比較 <code>qStart.size</code> 與 <code>qEnd.size</code>，選較小端呼叫 <code>expandLayer()</code> · 方向順序：上、下、左、右</p>
+            <h2 style="margin-top:4px;">Bidirectional BFS (Dual-Frontier Layered Search)</h2>
+            <p style="font-size:0.8rem;color:var(--muted);">Compares <code>qStart.size</code> vs. <code>qEnd.size</code>, expanding the smaller side via <code>expandLayer()</code> · Order: Up, Down, Left, Right</p>
           </div>
           <span class="status-pill" id="bi-status">Ready</span>
         </div>
-        <div class="hover-readout" id="bi-hover">滑鼠移至任意格子可查看 distStart / distEnd</div>
+        <div class="hover-readout" id="bi-hover">Hover over any cell to inspect distStart / distEnd</div>
         <div class="maze-wrap">
           <div class="maze-board" id="bi-grid"></div>
           <svg class="path-overlay" id="bi-svg"></svg>
@@ -454,14 +454,14 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
         <div class="stats-row" id="bi-stats"></div>
         <div class="queue-box">
           <div class="queue-title">
-            <span><code>qStart</code>（藍・起點端）</span>
+            <span><code>qStart</code> (Blue · Start Side)</span>
             <span id="bi-qslen">Size: 0</span>
           </div>
           <div class="queue-strip" id="bi-qsstrip"></div>
         </div>
         <div class="queue-box">
           <div class="queue-title">
-            <span><code>qEnd</code>（紫・終點端）</span>
+            <span><code>qEnd</code> (Purple · End Side)</span>
             <span id="bi-qelen">Size: 0</span>
           </div>
           <div class="queue-strip" id="bi-qestrip"></div>
@@ -470,29 +470,26 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
     </div>
 
     <div class="legend" style="margin-bottom:18px;">
-      <span><i class="swatch" style="background:var(--wall)"></i> 已確認牆壁</span>
-      <span><i class="swatch" style="background:#991b1b;border-color:#fca5a5"></i> 本步剛發現的牆</span>
-      <span><i class="swatch" style="background:repeating-linear-gradient(-45deg,rgba(100,116,139,0.3),rgba(100,116,139,0.3) 3px,transparent 3px,transparent 6px)"></i> 未發現的真實牆</span>
-      <span><i class="swatch" style="background:#16a34a"></i> 動態機器人 (@)</span>
-      <span><i class="swatch" style="background:#0d9488"></i> Flood Fill 距離場</span>
-      <span><i class="swatch" style="background:#3b82f6"></i> 雙源起點端 (distStart)</span>
-      <span><i class="swatch" style="background:#7c3aed"></i> 雙源終點端 (distEnd)</span>
-      <span><i class="swatch" style="background:var(--meet);border-color:#854d0e"></i> 雙源交會點 (M)</span>
+      <span><i class="swatch" style="background:var(--wall)"></i> Discovered Wall</span>
+      <span><i class="swatch" style="background:#991b1b;border-color:#fca5a5"></i> Newly Sensed Wall</span>
+      <span><i class="swatch" style="background:repeating-linear-gradient(-45deg,rgba(100,116,139,0.3),rgba(100,116,139,0.3) 3px,transparent 3px,transparent 6px)"></i> Undiscovered Real Wall</span>
+      <span><i class="swatch" style="background:#16a34a"></i> Dynamic Robot (@)</span>
+      <span><i class="swatch" style="background:#0d9488"></i> Flood Fill Distance Field</span>
+      <span><i class="swatch" style="background:#3b82f6"></i> Bi-BFS Start Frontier (distStart)</span>
+      <span><i class="swatch" style="background:#7c3aed"></i> Bi-BFS End Frontier (distEnd)</span>
+      <span><i class="swatch" style="background:var(--meet);border-color:#854d0e"></i> Meeting Point (M)</span>
     </div>
 
-    <!-- Extra Functions Code Viewer (Same style as original Page 4) -->
+    <!-- Full Source Files Viewer -->
     <div class="card">
-      <h2>比原本基礎 BFS 多了什麼 Function</h2>
+      <h2>Full Source Code: Dynamic Flood Fill &amp; Bidirectional BFS</h2>
       <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
-        點選下方頁籤切換查看相較於 <code>bfs_5.c</code> 新增的原始函式與結構欄位（皆直接取自 <code>floodfill_5.c</code> 與 <code>bfs++.c</code> 未經潤飾之原碼）。
+        Switch between the complete C source files for <code>floodfill_6.c</code> and <code>bfs++.c</code>.
       </p>
       <div class="code-toolbar">
-        <div class="code-tabs" id="extra-tabs">
-          <button class="btn small primary" data-fn="floodFill" type="button">floodFill()</button>
-          <button class="btn small" data-fn="senseWalls" type="button">senseWalls()</button>
-          <button class="btn small" data-fn="printDistMap" type="button">printDistMap()</button>
-          <button class="btn small" data-fn="expandLayer" type="button">expandLayer()</button>
-          <button class="btn small" data-fn="queueSize" type="button">queue 結構差異</button>
+        <div class="code-tabs" id="ext-file-tabs">
+          <button class="btn small primary" data-file="floodfill" type="button">floodfill_6.c</button>
+          <button class="btn small" data-file="bibfs" type="button">bfs++.c</button>
         </div>
         <div class="ctrl-group">
           <button class="btn small" id="p2-copy" type="button">Copy Source</button>
@@ -501,21 +498,22 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
       </div>
       <pre class="code-view" id="p2-code-view"></pre>
 
-      <div style="overflow-x:auto;margin-top:14px;">
+      <h3 style="margin-top:16px;margin-bottom:8px;">Key Functions Added vs. Basic BFS (<code>bfs_5.c</code>)</h3>
+      <div style="overflow-x:auto;">
         <table>
           <thead>
             <tr>
-              <th>新增項目</th>
-              <th>所屬程式</th>
-              <th>相較 <code>bfs_5.c</code> 的角色與用途</th>
+              <th>Added Item</th>
+              <th>Source File</th>
+              <th>Role Compared to <code>bfs_5.c</code></th>
             </tr>
           </thead>
           <tbody>
-            <tr><td><code>floodFill(knownMaze, dist, end)</code></td><td><code>floodfill_5.c</code></td><td>以終點 <code>end</code> 為起點跑滿整張已知地圖（不提早 <code>break</code>），建出每個空格到終點的距離場。</td></tr>
-            <tr><td><code>senseWalls(realMaze, knownMaze, cur)</code></td><td><code>floodfill_5.c</code></td><td>模擬機器人偵測目前位置四鄰居；若發現真實迷宮有新牆就寫入 <code>knownMaze</code> 並回傳 <code>true</code> 觸發重算。</td></tr>
-            <tr><td><code>printDistMap(knownMaze, dist, cur)</code></td><td><code>floodfill_5.c</code></td><td>將當前已知牆壁 <code>#</code>、不可達點 <code>.</code>、機器人 <code>@</code> 與各格距離印成終端機文字地圖。</td></tr>
-            <tr><td><code>expandLayer(maze, q, distSelf, distOther, meet)</code></td><td><code>bfs++.c</code></td><td>固定取當前 <code>levelSize</code> 個節點做「整層」擴展（方向順序為上、下、左、右）；若鄰居已被另一側訪問（<code>distOther != -1</code>），立刻記錄相遇點 <code>meet</code> 並回傳最短距離。</td></tr>
-            <tr><td><code>int size;</code>（<code>queue</code> 欄位）</td><td><code>bfs++.c</code></td><td>在原本只有 <code>first / last</code> 的佇列中新增長度計數，並在 <code>iniqueue / inqueue / outqueue</code> 同步更新，讓雙源 BFS 能 O(1) 比較 <code>qStart.size &lt;= qEnd.size</code> 決定先擴哪一邊。</td></tr>
+            <tr><td><code>floodFill(knownMaze, dist, end)</code></td><td><code>floodfill_6.c</code></td><td>Runs a complete reverse BFS from <code>end</code> without breaking early, populating shortest known distances for every reachable cell.</td></tr>
+            <tr><td><code>senseWalls(realMaze, knownMaze, cur)</code></td><td><code>floodfill_6.c</code></td><td>Checks the robot's 4 immediate neighbors against <code>realMaze</code>; records newly discovered walls into <code>knownMaze</code> and returns <code>true</code> to trigger a re-flood.</td></tr>
+            <tr><td><code>printDistMap(knownMaze, dist, cur)</code></td><td><code>floodfill_6.c</code></td><td>Prints a console view showing known walls (<code>#</code>), unreachable cells (<code>.</code>), robot position (<code>@</code>), and numeric distances.</td></tr>
+            <tr><td><code>expandLayer(maze, q, distSelf, distOther, meet)</code></td><td><code>bfs++.c</code></td><td>Expands exactly one level (<code>levelSize = q-&gt;size</code>) in Up, Down, Left, Right order; stops immediately and records <code>meet</code> when touching a cell visited by the opposite frontier.</td></tr>
+            <tr><td><code>int size;</code> (field in <code>queue</code>)</td><td><code>bfs++.c</code></td><td>Tracks queue length across <code>iniqueue</code>, <code>inqueue</code>, and <code>outqueue</code> so the main loop can compare <code>qStart.size &lt;= qEnd.size</code> in O(1) time.</td></tr>
           </tbody>
         </table>
       </div>
@@ -529,12 +527,12 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
     <div class="card">
       <div class="chart-toolbar">
         <div>
-          <h2 style="margin-bottom:2px;">核心指標長條圖比較</h2>
-          <p style="font-size:0.82rem;color:var(--muted);" id="bar-subtitle">比較基礎 BFS、雙源 BFS 與動態 Flood Fill 在同一張 13×13 迷宮上的實測數據</p>
+          <h2 style="margin-bottom:2px;">Core Metrics Bar Chart Comparison</h2>
+          <p style="font-size:0.82rem;color:var(--muted);" id="bar-subtitle">Comparing Basic BFS, Bidirectional BFS, and Dynamic Flood Fill on the same 13×13 maze</p>
         </div>
         <div class="ctrl-group">
-          <button class="btn small primary" id="bar-mode-single" type="button">單次規劃尺度（清楚對比）</button>
-          <button class="btn small" id="bar-mode-total" type="button">含 Re-flood 累計總出隊</button>
+          <button class="btn small primary" id="bar-mode-single" type="button">Single-Pass Scale</button>
+          <button class="btn small" id="bar-mode-total" type="button">Cumulative Total Dequeues</button>
         </div>
       </div>
       <div class="svg-wrap" id="cmp-bar-wrap"></div>
@@ -542,26 +540,26 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
 
     <div class="charts-two">
       <div class="card">
-        <h2>搜尋進度折線圖：出隊次數 vs 累計探索格數</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">觀察雙源 BFS 在哪一個出隊次數提早與另一端交會並停止搜尋</p>
+        <h2>Search Progress: Dequeues vs. Discovered Cells</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">Shows how early Bidirectional BFS intersects and stops compared to single-source BFS</p>
         <div class="svg-wrap" id="cmp-line-wrap"></div>
       </div>
       <div class="card">
-        <h2>動態 Flood Fill 執行軌跡與 Re-flood 事件</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">折線為機器人距終點的預估步數，橘點標記感測到新牆並觸發重算的步驟</p>
+        <h2>Dynamic Flood Fill Trajectory &amp; Re-flood Events</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">Line tracks estimated distance to goal; orange dots mark steps where new walls triggered a re-flood</p>
         <div class="svg-wrap" id="cmp-ff-wrap"></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>三支演算法規格與實測對照表</h2>
+      <h2>Algorithm Specifications &amp; Benchmark Comparison</h2>
       <div style="overflow-x:auto;">
         <table id="cmp-table"></table>
       </div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 4: C + Python Integration Flowchart & Notes ==================== -->
+  <!-- ==================== PAGE 4: C + Python Integration Flowchart & Notes (Kept in Traditional Chinese) ==================== -->
   <section class="panel" id="panel-p4">
     <div class="card">
       <h2>C 與 Python 整合流程圖</h2>
@@ -580,7 +578,7 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
           <rect x="16" y="34" width="190" height="102" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2"/>
           <text x="111" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">STEP 1</text>
           <text x="111" y="88" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">撰寫 C 演算法</text>
-          <text x="111" y="112" text-anchor="middle" font-size="11.5" fill="#334155">bfs_5.c / floodfill_5.c / bfs++.c</text>
+          <text x="111" y="112" text-anchor="middle" font-size="11.5" fill="#334155">bfs_5.c / floodfill_6.c / bfs++.c</text>
 
           <line x1="206" y1="85" x2="246" y2="85" stroke="#64748b" stroke-width="2.4" marker-end="url(#flow-arr)"/>
 
@@ -636,14 +634,14 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
     </div>
   </section>
 
-  <footer>迷宮尋路專題展示 · 基礎 BFS → 動態 Flood Fill ＆ 雙源 BFS · 支援離線開啟與 GitHub Pages 部署</footer>
+  <footer>Maze Pathfinding Project · Basic BFS → Dynamic Flood Fill &amp; Bidirectional BFS · Offline-Ready &amp; GitHub Pages Compatible</footer>
 </div>
 
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
 
-  // ==================== Maze Data (exact 13x13 from bfs_5.c, floodfill_5.c, bfs++.c) ====================
+  // ==================== Maze Data (13x13 shared by bfs_5.c, floodfill_6.c, bfs++.c) ====================
   const R = 13, C = 13;
   const MAZE = [
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -660,10 +658,10 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
     [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   ];
-  // bfs_5.c & floodfill_5.c: 下、上、右、左
+  // bfs_5.c & floodfill_6.c: Down, Up, Right, Left
   const DR = [1, -1, 0, 0];
   const DC = [0, 0, 1, -1];
-  // bfs++.c: 上、下、左、右
+  // bfs++.c: Up, Down, Left, Right
   const DR_BI = [-1, 1, 0, 0];
   const DC_BI = [0, 0, -1, 1];
   const START = [0, 0];
@@ -671,7 +669,7 @@ footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top:
   const TOTAL_WALLS = MAZE.flat().filter((v) => v === 1).length;
   const TOTAL_OPEN = R * C - TOTAL_WALLS;
 
-  // ==================== Verbatim Raw Source Code ====================
+  // ==================== Full Source Code ====================
   const RAW_BFS = String.raw`#include<stdio.h>
 #include<stdbool.h>
 #include<stdlib.h>
@@ -782,10 +780,62 @@ int main(void){
     return 0;
 }`;
 
-  const EXTRA_FUNCS = {
-    floodFill: {
-      filename: "floodFill.c",
-      code: String.raw`// 來源：floodfill_5.c（未經潤飾原碼）
+  const RAW_FLOODFILL = String.raw`#include<stdio.h>
+#include<stdbool.h>
+#include<stdlib.h>
+#define R 13
+#define C 13
+
+typedef struct {
+    int r,c;
+}point;
+
+typedef struct node{
+    point item;
+    struct node*next;
+}node;
+
+typedef struct{
+    node* first;
+    node* last;
+}queue;
+
+void iniqueue(queue* q){
+    q->first=NULL;
+    q->last=NULL;
+}
+
+bool isempty(queue* q){
+    return q->first == NULL;
+}
+
+void inqueue(queue* q,point p){
+    node* newnode=(node*)malloc(sizeof(node));
+    newnode->item=p;
+    newnode->next=NULL;
+    if(q->last==NULL){
+        q->first=newnode;
+        q->last=newnode;
+    }else{
+        q->last->next=newnode;
+        q->last=newnode;
+    }
+}
+
+point outqueue(queue* q){
+    node* delnode=q->first;
+    point p=q->first->item;
+    q->first=q->first->next;
+    if(q->first==NULL)
+        q->last=NULL;
+    free(delnode);
+    return p;
+}
+
+const int dr[4] = { 1,-1, 0, 0};
+const int dc[4] = { 0, 0, 1,-1};
+
+
 void floodFill(int knownMaze[R][C], int dist[R][C], point end) {
     for (int i = 0; i < R; i++) {
         for (int j = 0; j < C; j++) {
@@ -815,11 +865,8 @@ void floodFill(int knownMaze[R][C], int dist[R][C], point end) {
             }
         }
     }
-}`
-    },
-    senseWalls: {
-      filename: "senseWalls.c",
-      code: String.raw`// 來源：floodfill_5.c（未經潤飾原碼）
+}
+
 bool senseWalls(int realMaze[R][C], int knownMaze[R][C], point cur) {
     bool foundNewWall = false;
     for (int d = 0; d < 4; d++) {
@@ -833,11 +880,8 @@ bool senseWalls(int realMaze[R][C], int knownMaze[R][C], point cur) {
         }
     }
     return foundNewWall;
-}`
-    },
-    printDistMap: {
-      filename: "printDistMap.c",
-      code: String.raw`// 來源：floodfill_5.c（未經潤飾原碼）
+}
+
 void printDistMap(int knownMaze[R][C], int dist[R][C], point cur) {
     for (int i = 0; i < R; i++) {
         for (int j = 0; j < C; j++) {
@@ -853,56 +897,114 @@ void printDistMap(int knownMaze[R][C], int dist[R][C], point cur) {
         }
         printf("\n");
     }
-}`
-    },
-    expandLayer: {
-      filename: "expandLayer.c",
-      code: String.raw`// 來源：bfs++.c（未經潤飾原碼）
-int expandLayer(int maze[R][C], queue *q, int distSelf[R][C], int distOther[R][C], point *meet) {
-    int levelSize = q->size;
+}
 
-    for (int i = 0; i < levelSize; i++) {
-        point cur = outqueue(q);
+int main(void) {
+    int realMaze[R][C] = {
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+    };
 
+    int knownMaze[R][C] = {0};
+    int dist[R][C];
+
+    point start = {0, 0};
+    point end   = {12, 12};
+    point cur   = start;
+
+    int steps = 0;
+    int refloodCount = 0;
+
+    floodFill(knownMaze, dist, end);
+    printf("Start: (%d,%d)\n", cur.r, cur.c);
+
+    while (cur.r != end.r || cur.c != end.c) {
+        if (senseWalls(realMaze, knownMaze, cur)) {
+            floodFill(knownMaze, dist, end);
+            refloodCount++;
+        }
+
+        if (dist[cur.r][cur.c] == -1) {
+            printf("No path found! Trapped at (%d,%d)\n", cur.r, cur.c);
+            return 0;
+        }
+
+        bool moved = false;
         for (int d = 0; d < 4; d++) {
             int nr = cur.r + dr[d];
             int nc = cur.c + dc[d];
-
             if (nr >= 0 && nr < R && nc >= 0 && nc < C &&
-                maze[nr][nc] == 0 && distSelf[nr][nc] == -1) {
-                distSelf[nr][nc] = distSelf[cur.r][cur.c] + 1;
-
-                if (distOther[nr][nc] != -1) {
-                    *meet = (point){nr, nc};
-                    return distSelf[nr][nc] + distOther[nr][nc];
-                }
-
-                inqueue(q, (point){nr, nc});
+                knownMaze[nr][nc] == 0 &&
+                dist[nr][nc] == dist[cur.r][cur.c] - 1) {
+                cur = (point){nr, nc};
+                steps++;
+                moved = true;
+                printf("Step %2d -> (%d,%d)\n", steps, cur.r, cur.c);
+                break;
             }
         }
-    }
-    return -1;
-}`
-    },
-    queueSize: {
-      filename: "queue_size_bfs++.c",
-      code: String.raw`// [基礎版 bfs_5.c] 原本沒有 size 欄位
-typedef struct{
-    node* first;
-    node* last;
-}queue;
 
-// [雙源版 bfs++.c] 未經潤飾原碼：新增 size 欄位與同步維護
+        if (!moved) {
+            printf("Error: Cannot move from (%d,%d)\n", cur.r, cur.c);
+            return 1;
+        }
+    }
+
+    printf("\nArrived at (%d,%d)!\n", cur.r, cur.c);
+    printf("Total steps: %d\n", steps);
+    printf("Re-flood count: %d\n", refloodCount);
+
+    printf("\nFinal known map & distance field:\n");
+    printDistMap(knownMaze, dist, cur);
+
+    return 0;
+}`;
+
+  const RAW_BI_BFS = String.raw`#include <stdio.h>
+#include <stdbool.h>
+#include <stdlib.h>
+
+#define R 13
+#define C 13
+
+typedef struct {
+    int r, c;
+} point;
+
+typedef struct node {
+    point item;
+    struct node *next;
+} node;
+
 typedef struct {
     node *first;
     node *last;
     int size;
 } queue;
 
+
+const int dr[4] = {-1, 1, 0, 0};
+const int dc[4] = {0, 0, -1, 1};
+
 void iniqueue(queue *q) {
     q->first = NULL;
     q->last = NULL;
     q->size = 0;
+}
+
+bool isempty(queue *q) {
+    return q->first == NULL;
 }
 
 void inqueue(queue *q, point p) {
@@ -929,7 +1031,127 @@ point outqueue(queue *q) {
     free(delnode);
     q->size--;
     return p;
-}`
+}
+
+void delqueue(queue *q) {
+    while (!isempty(q)) {
+        outqueue(q);
+    }
+}
+
+
+int expandLayer(int maze[R][C], queue *q, int distSelf[R][C], int distOther[R][C], point *meet) {
+    int levelSize = q->size;
+
+    for (int i = 0; i < levelSize; i++) {
+        point cur = outqueue(q);
+
+        for (int d = 0; d < 4; d++) {
+            int nr = cur.r + dr[d];
+            int nc = cur.c + dc[d];
+
+            if (nr >= 0 && nr < R && nc >= 0 && nc < C &&
+                maze[nr][nc] == 0 && distSelf[nr][nc] == -1) {
+                distSelf[nr][nc] = distSelf[cur.r][cur.c] + 1;
+
+                if (distOther[nr][nc] != -1) {
+                    *meet = (point){nr, nc};
+                    return distSelf[nr][nc] + distOther[nr][nc];
+                }
+
+                inqueue(q, (point){nr, nc});
+            }
+        }
+    }
+    return -1;
+}
+
+int main(void) {
+    int maze[R][C] = {
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+    };
+
+    point start = {0, 0};
+    point end   = {12, 12};
+
+    if (maze[start.r][start.c] == 1 || maze[end.r][end.c] == 1) {
+        printf("No path found!\n");
+        return 0;
+    }
+    if (start.r == end.r && start.c == end.c) {
+        printf("Minimum Number of Steps: 0\n");
+        return 0;
+    }
+
+    int distStart[R][C];
+    int distEnd[R][C];
+    for (int i = 0; i < R; i++) {
+        for (int j = 0; j < C; j++) {
+            distStart[i][j] = -1;
+            distEnd[i][j] = -1;
+        }
+    }
+
+    queue qStart, qEnd;
+    iniqueue(&qStart);
+    iniqueue(&qEnd);
+
+    distStart[start.r][start.c] = 0;
+    inqueue(&qStart, start);
+
+    distEnd[end.r][end.c] = 0;
+    inqueue(&qEnd, end);
+
+    int ans = -1;
+    point meet = {-1, -1};
+
+
+    while (!isempty(&qStart) && !isempty(&qEnd)) {
+        if (qStart.size <= qEnd.size) {
+            ans = expandLayer(maze, &qStart, distStart, distEnd, &meet);
+        } else {
+            ans = expandLayer(maze, &qEnd, distEnd, distStart, &meet);
+        }
+
+        if (ans != -1) {
+            break;
+        }
+    }
+
+    delqueue(&qStart);
+    delqueue(&qEnd);
+
+    if (ans != -1) {
+        printf("Minimum Number of Steps: %d\n", ans);
+        printf("Meet at: (%d, %d) (from start: %d, from end: %d)\n",
+               meet.r, meet.c, distStart[meet.r][meet.c], distEnd[meet.r][meet.c]);
+    } else {
+        printf("No path found!\n");
+    }
+
+    return 0;
+}`;
+
+  const EXT_FILES = {
+    floodfill: {
+      filename: "floodfill_6.c",
+      code: RAW_FLOODFILL
+    },
+    bibfs: {
+      filename: "bfs++.c",
+      code: RAW_BI_BFS
     }
   };
 
@@ -1091,7 +1313,7 @@ point outqueue(queue *q) {
     };
   }
 
-  // ==================== Algorithm 2: Dynamic Flood Fill (exact floodfill_5.c) ====================
+  // ==================== Algorithm 2: Dynamic Flood Fill (exact floodfill_6.c logic) ====================
   function runFloodFillCalc(knownMaze, end) {
     const d = make2D(-1);
     if (knownMaze[end[0]][end[1]] === 1) return { dist: d, deq: 0, disc: 0 };
@@ -1143,7 +1365,7 @@ point outqueue(queue *q) {
       totalDeq,
       knownWalls: 0,
       done: false,
-      msg: `初始化：假設全圖無牆，從終點 (12,12) 建距離場（本次出隊 ${initRes.deq} 次）`
+      msg: `Init: assume an empty map and build distance field from (12,12) (${initRes.deq} dequeues)`
     });
     distHistory.push({ step: 0, dist: fdist[cur[0]][cur[1]], reflooded: false, walls: [] });
 
@@ -1181,12 +1403,12 @@ point outqueue(queue *q) {
         }
       }
       const done = cur[0] === END[0] && cur[1] === END[1];
-      const wallTxt = newWalls.map(([r, c]) => `(${r},${c})`).join("、");
+      const wallTxt = newWalls.map(([r, c]) => `(${r},${c})`).join(", ");
       const msg = reflooded
-        ? `在 (${prevPos[0]},${prevPos[1]}) 偵測到新牆 ${wallTxt} → 觸發 Re-flood #${refloodCount}（出隊 ${runDeq}）→ 移至 (${cur[0]},${cur[1]})`
+        ? `At (${prevPos[0]},${prevPos[1]}), sensed new wall ${wallTxt} → Re-flood #${refloodCount} (${runDeq} dequeues) → moved to (${cur[0]},${cur[1]})`
         : done
-          ? `抵達終點 (12,12)！共走 ${steps} 步、Re-flood ${refloodCount} 次`
-          : `在 (${prevPos[0]},${prevPos[1]}) 無新牆 → 沿 dist-1 移至 (${cur[0]},${cur[1]})`;
+          ? `Goal (12,12) reached! Total steps: ${steps}, Re-floods: ${refloodCount}`
+          : `At (${prevPos[0]},${prevPos[1]}), no new wall → moved along dist-1 to (${cur[0]},${cur[1]})`;
 
       snaps.push({
         step: steps,
@@ -1373,26 +1595,26 @@ point outqueue(queue *q) {
     bfsTimer: null,
     extStep: Math.max(FF_DATA.snaps.length - 1, BI_DATA.snaps.length - 1),
     extTimer: null,
-    extraFn: "floodFill",
+    extFile: "floodfill",
     barMode: "single"
   };
 
-  initMazeGrid("bfs-grid", "bfs-hover", "滑鼠移至任意格子可查看座標與距離", (r, c) => {
+  initMazeGrid("bfs-grid", "bfs-hover", "Hover over any cell to inspect coordinates and distance", (r, c) => {
     const snap = BFS_DATA.snaps[state.bfsStep];
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · 牆壁 (1)`;
+    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Wall (1)`;
     const d = snap.dist[r][c];
-    return d === -1 ? `(${r}, ${c}) · 尚未探索` : `(${r}, ${c}) · dist = ${d}`;
+    return d === -1 ? `(${r}, ${c}) · Unvisited` : `(${r}, ${c}) · dist = ${d}`;
   });
-  initMazeGrid("ff-grid", "ff-hover", "滑鼠移至任意格子可查看已知狀態與目前 dist", (r, c) => {
+  initMazeGrid("ff-grid", "ff-hover", "Hover over any cell to inspect known state and current dist", (r, c) => {
     const snap = FF_DATA.snaps[Math.min(state.extStep, FF_DATA.snaps.length - 1)];
-    if (snap.known[r][c] === 1) return `(${r}, ${c}) · 已知牆壁 (knownMaze=1)`;
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · 尚未發現的真實牆 (knownMaze=0)`;
+    if (snap.known[r][c] === 1) return `(${r}, ${c}) · Known wall (knownMaze=1)`;
+    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Undiscovered real wall (knownMaze=0)`;
     const d = snap.dist[r][c];
-    return `(${r}, ${c}) · 目前估計距終點 dist = ${d}`;
+    return `(${r}, ${c}) · Estimated dist to goal = ${d}`;
   });
-  initMazeGrid("bi-grid", "bi-hover", "滑鼠移至任意格子可查看 distStart / distEnd", (r, c) => {
+  initMazeGrid("bi-grid", "bi-hover", "Hover over any cell to inspect distStart / distEnd", (r, c) => {
     const snap = BI_DATA.snaps[Math.min(state.extStep, BI_DATA.snaps.length - 1)];
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · 牆壁 (1)`;
+    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Wall (1)`;
     const ds = snap.dS[r][c], de = snap.dE[r][c];
     return `(${r}, ${c}) · distStart=${ds} / distEnd=${de}`;
   });
@@ -1442,24 +1664,24 @@ point outqueue(queue *q) {
     $("bfs-step-label").textContent = `Step ${state.bfsStep} / ${maxS}`;
 
     const st = $("bfs-status");
-    if (state.bfsStep === 0) { st.textContent = "初始化"; st.className = "status-pill"; }
-    else if (snap.done) { st.textContent = "抵達終點 break"; st.className = "status-pill done"; }
-    else { st.textContent = `出隊 #${state.bfsStep}`; st.className = "status-pill"; }
+    if (state.bfsStep === 0) { st.textContent = "Init"; st.className = "status-pill"; }
+    else if (snap.done) { st.textContent = "Goal Reached (break)"; st.className = "status-pill done"; }
+    else { st.textContent = `Dequeue #${state.bfsStep}`; st.className = "status-pill"; }
 
     const actTxt = snap.active ? `(${snap.active[0]},${snap.active[1]})` : "—";
     const distTxt = snap.active ? snap.active[2] : "—";
     $("bfs-stats").innerHTML = `
-      <div class="stat-box"><div class="k">出隊次數</div><div class="v">${snap.dequeued}</div></div>
-      <div class="stat-box"><div class="k">當前節點</div><div class="v">${actTxt}</div></div>
-      <div class="stat-box"><div class="k">當前距離</div><div class="v">${distTxt}</div></div>
-      <div class="stat-box"><div class="k">已發現格數</div><div class="v">${snap.discovered}</div></div>
-      <div class="stat-box"><div class="k">已擴展節點</div><div class="v">${snap.expanded}</div></div>
-      <div class="stat-box"><div class="k">最少步數</div><div class="v">${BFS_DATA.steps}</div></div>
+      <div class="stat-box"><div class="k">Dequeued</div><div class="v">${snap.dequeued}</div></div>
+      <div class="stat-box"><div class="k">Current Node</div><div class="v">${actTxt}</div></div>
+      <div class="stat-box"><div class="k">Current Dist</div><div class="v">${distTxt}</div></div>
+      <div class="stat-box"><div class="k">Discovered</div><div class="v">${snap.discovered}</div></div>
+      <div class="stat-box"><div class="k">Expanded</div><div class="v">${snap.expanded}</div></div>
+      <div class="stat-box"><div class="k">Min Steps</div><div class="v">${BFS_DATA.steps}</div></div>
     `;
 
     $("bfs-qlen").textContent = `Size: ${snap.queue.length}`;
     $("bfs-qstrip").innerHTML = snap.queue.length === 0
-      ? `<span class="q-empty">佇列為空</span>`
+      ? `<span class="q-empty">Empty queue</span>`
       : snap.queue.slice(0, 14).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front" : ""}">(${r},${c})·d=${d}</span>`).join("")
         + (snap.queue.length > 14 ? `<span class="q-empty">+${snap.queue.length - 14} more</span>` : "");
   }
@@ -1522,17 +1744,17 @@ point outqueue(queue *q) {
     if (showPath) drawPolyline(fSvg, fSnap.walked, "#f97316", 3.2);
 
     const fSt = $("ff-status");
-    if (fSnap.done) { fSt.textContent = "抵達終點"; fSt.className = "status-pill done"; }
+    if (fSnap.done) { fSt.textContent = "Goal Reached"; fSt.className = "status-pill done"; }
     else if (fSnap.reflooded) { fSt.textContent = `Re-flood #${fSnap.refloodCount}`; fSt.className = "status-pill reflood"; }
-    else { fSt.textContent = fSnap.step === 0 ? "初始建場" : "移動中"; fSt.className = "status-pill"; }
+    else { fSt.textContent = fSnap.step === 0 ? "Initial Field" : "Moving"; fSt.className = "status-pill"; }
 
     $("ff-stats").innerHTML = `
-      <div class="stat-box"><div class="k">已走步數</div><div class="v">${fSnap.step}</div></div>
-      <div class="stat-box"><div class="k">Re-flood 次數</div><div class="v">${fSnap.refloodCount}</div></div>
-      <div class="stat-box"><div class="k">已發現牆壁</div><div class="v">${fSnap.knownWalls} / ${TOTAL_WALLS}</div></div>
-      <div class="stat-box"><div class="k">當前座標</div><div class="v">(${fSnap.cur[0]},${fSnap.cur[1]})</div></div>
-      <div class="stat-box"><div class="k">預估距終點</div><div class="v">${fSnap.dist[fSnap.cur[0]][fSnap.cur[1]]}</div></div>
-      <div class="stat-box"><div class="k">累計出隊</div><div class="v">${fSnap.totalDeq.toLocaleString()}</div></div>
+      <div class="stat-box"><div class="k">Steps Taken</div><div class="v">${fSnap.step}</div></div>
+      <div class="stat-box"><div class="k">Re-flood Count</div><div class="v">${fSnap.refloodCount}</div></div>
+      <div class="stat-box"><div class="k">Walls Found</div><div class="v">${fSnap.knownWalls} / ${TOTAL_WALLS}</div></div>
+      <div class="stat-box"><div class="k">Current Pos</div><div class="v">(${fSnap.cur[0]},${fSnap.cur[1]})</div></div>
+      <div class="stat-box"><div class="k">Est. Dist</div><div class="v">${fSnap.dist[fSnap.cur[0]][fSnap.cur[1]]}</div></div>
+      <div class="stat-box"><div class="k">Total Dequeues</div><div class="v">${fSnap.totalDeq.toLocaleString()}</div></div>
     `;
     const ev = $("ff-event");
     ev.textContent = fSnap.msg;
@@ -1583,28 +1805,28 @@ point outqueue(queue *q) {
     }
 
     const bSt = $("bi-status");
-    if (bSnap.done) { bSt.textContent = `相遇！(${bSnap.meet[0]},${bSnap.meet[1]})`; bSt.className = "status-pill done"; }
-    else if (bSnap.layer === 0) { bSt.textContent = "初始化"; bSt.className = "status-pill"; }
-    else { bSt.textContent = bSnap.side === "S" ? `第 ${bSnap.layer} 層：擴展起點端` : `第 ${bSnap.layer} 層：擴展終點端`; bSt.className = "status-pill"; }
+    if (bSnap.done) { bSt.textContent = `Met! (${bSnap.meet[0]},${bSnap.meet[1]})`; bSt.className = "status-pill done"; }
+    else if (bSnap.layer === 0) { bSt.textContent = "Init"; bSt.className = "status-pill"; }
+    else { bSt.textContent = bSnap.side === "S" ? `Layer ${bSnap.layer}: Expand Start` : `Layer ${bSnap.layer}: Expand End`; bSt.className = "status-pill"; }
 
     $("bi-stats").innerHTML = `
-      <div class="stat-box"><div class="k">目前層數</div><div class="v">${bSnap.layer} / ${BI_DATA.layers}</div></div>
-      <div class="stat-box"><div class="k">總出隊次數</div><div class="v">${bSnap.deqS + bSnap.deqE}</div></div>
-      <div class="stat-box"><div class="k">唯一探索格</div><div class="v">${bSnap.uniq}</div></div>
-      <div class="stat-box"><div class="k">起點端出隊</div><div class="v">${bSnap.deqS}</div></div>
-      <div class="stat-box"><div class="k">終點端出隊</div><div class="v">${bSnap.deqE}</div></div>
-      <div class="stat-box"><div class="k">相遇總步數</div><div class="v">${bSnap.done ? bSnap.ans : "—"}</div></div>
+      <div class="stat-box"><div class="k">Current Layer</div><div class="v">${bSnap.layer} / ${BI_DATA.layers}</div></div>
+      <div class="stat-box"><div class="k">Total Dequeues</div><div class="v">${bSnap.deqS + bSnap.deqE}</div></div>
+      <div class="stat-box"><div class="k">Unique Cells</div><div class="v">${bSnap.uniq}</div></div>
+      <div class="stat-box"><div class="k">Start Dequeues</div><div class="v">${bSnap.deqS}</div></div>
+      <div class="stat-box"><div class="k">End Dequeues</div><div class="v">${bSnap.deqE}</div></div>
+      <div class="stat-box"><div class="k">Total Steps</div><div class="v">${bSnap.done ? bSnap.ans : "—"}</div></div>
     `;
 
     $("bi-qslen").textContent = `Size: ${bSnap.qS.length}`;
     $("bi-qsstrip").innerHTML = bSnap.qS.length === 0
-      ? `<span class="q-empty">佇列為空</span>`
+      ? `<span class="q-empty">Empty queue</span>`
       : bSnap.qS.slice(0, 10).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front" : ""}">(${r},${c})·d=${d}</span>`).join("")
         + (bSnap.qS.length > 10 ? `<span class="q-empty">+${bSnap.qS.length - 10}</span>` : "");
 
     $("bi-qelen").textContent = `Size: ${bSnap.qE.length}`;
     $("bi-qestrip").innerHTML = bSnap.qE.length === 0
-      ? `<span class="q-empty">佇列為空</span>`
+      ? `<span class="q-empty">Empty queue</span>`
       : bSnap.qE.slice(0, 10).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front-bi" : ""}">(${r},${c})·d=${d}</span>`).join("")
         + (bSnap.qE.length > 10 ? `<span class="q-empty">+${bSnap.qE.length - 10}</span>` : "");
   }
@@ -1616,17 +1838,17 @@ point outqueue(queue *q) {
     const cw = W - padL - padR, ch = H - padT - padB;
 
     if (mode === "single") {
-      $("bar-subtitle").textContent = "比較單次搜尋規模：基礎 BFS、雙源 BFS 與動態 Flood Fill 初始單次建場";
+      $("bar-subtitle").textContent = "Comparing single-pass search scale: Basic BFS, Bidirectional BFS, and Dynamic Flood Fill initial pass";
       const groups = [
-        { label: "實際/最短步數", vals: [BFS_DATA.steps, BI_DATA.ans, FF_DATA.steps] },
-        { label: "單次唯一探索格", vals: [BFS_DATA.discovered, BI_DATA.uniq, TOTAL_OPEN] },
-        { label: "單次出隊次數", vals: [BFS_DATA.dequeued, BI_DATA.dequeued, FF_DATA.initDeq] }
+        { label: "Path Length (Steps)", vals: [BFS_DATA.steps, BI_DATA.ans, FF_DATA.steps] },
+        { label: "Unique Cells Explored", vals: [BFS_DATA.discovered, BI_DATA.uniq, TOTAL_OPEN] },
+        { label: "Single-Pass Dequeues", vals: [BFS_DATA.dequeued, BI_DATA.dequeued, FF_DATA.initDeq] }
       ];
       const maxV = Math.max(...groups.flatMap((g) => g.vals)) * 1.18;
       const gw = cw / groups.length;
       const bw = Math.min(48, gw * 0.22);
       const colors = ["#2563eb", "#7c3aed", "#0d9488"];
-      const names = ["基礎 BFS (bfs_5.c)", "雙源 BFS (bfs++.c)", "動態 Flood Fill 單次建場"];
+      const names = ["Basic BFS (bfs_5.c)", "Bi-BFS (bfs++.c)", "Dynamic FF (Initial Pass)"];
 
       let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:860px;display:block;margin:0 auto;">`;
       for (let i = 0; i <= 4; i++) {
@@ -1645,19 +1867,20 @@ point outqueue(queue *q) {
         });
         s += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">${g.label}</text>`;
       });
+      const lxOffsets = [0, 195, 375];
       names.forEach((nm, i) => {
-        const lx = padL + i * 210;
+        const lx = padL + lxOffsets[i];
         s += `<rect x="${lx}" y="6" width="12" height="12" rx="3" fill="${colors[i]}"/>`;
         s += `<text x="${lx + 18}" y="16" font-size="11.5" font-weight="600" fill="currentColor">${nm}</text>`;
       });
       s += `</svg>`;
       $("cmp-bar-wrap").innerHTML = s;
     } else {
-      $("bar-subtitle").textContent = "顯示動態 Flood Fill 因為 18 次 Re-flood 所累積的總出隊次數（橫向比較運算代價）";
+      $("bar-subtitle").textContent = "Cumulative dequeue workload showing the cost of 18 re-flood triggers in Dynamic Flood Fill";
       const items = [
-        { label: "雙源 BFS (bfs++.c)", val: BI_DATA.dequeued, color: "#7c3aed" },
-        { label: "基礎 BFS (bfs_5.c)", val: BFS_DATA.dequeued, color: "#2563eb" },
-        { label: "動態 Flood Fill 累計 (19 次呼叫)", val: FF_DATA.totalDeq, color: "#0d9488" }
+        { label: "Bi-BFS (bfs++.c)", val: BI_DATA.dequeued, color: "#7c3aed" },
+        { label: "Basic BFS (bfs_5.c)", val: BFS_DATA.dequeued, color: "#2563eb" },
+        { label: "Dynamic FF (19 total calls)", val: FF_DATA.totalDeq, color: "#0d9488" }
       ];
       const maxV = FF_DATA.totalDeq * 1.15;
       const bw = 42;
@@ -1666,10 +1889,10 @@ point outqueue(queue *q) {
       let s = `<svg viewBox="0 0 ${W} ${H2}" width="100%" style="max-width:860px;display:block;margin:0 auto;">`;
       items.forEach((it, idx) => {
         const y = 34 + idx * rowH;
-        const w = Math.max(8, (it.val / maxV) * (W - 310));
+        const w = Math.max(8, (it.val / maxV) * (W - 350));
         s += `<text x="230" y="${y + 26}" text-anchor="end" font-size="12.5" font-weight="700" fill="currentColor">${it.label}</text>`;
         s += `<rect x="244" y="${y + 4}" width="${w}" height="${bw}" rx="6" fill="${it.color}"/>`;
-        s += `<text x="${254 + w}" y="${y + 30}" font-size="13" font-weight="800" fill="currentColor">${it.val.toLocaleString()} 次出隊</text>`;
+        s += `<text x="${254 + w}" y="${y + 30}" font-size="13" font-weight="800" fill="currentColor">${it.val.toLocaleString()} dequeues</text>`;
       });
       s += `</svg>`;
       $("cmp-bar-wrap").innerHTML = s;
@@ -1682,24 +1905,24 @@ point outqueue(queue *q) {
 
     $("cmp-kpis").innerHTML = `
       <div class="kpi-card">
-        <div class="label">三支演算法步數</div>
-        <div class="val">${BFS_DATA.steps} 步</div>
-        <div class="sub">皆走得通起點 (0,0) → 終點 (12,12)</div>
+        <div class="label">Path Length (All 3)</div>
+        <div class="val">${BFS_DATA.steps} steps</div>
+        <div class="sub">Start (0,0) → End (12,12)</div>
       </div>
       <div class="kpi-card">
-        <div class="label">雙源 BFS 節省出隊</div>
+        <div class="label">Bi-BFS Dequeue Savings</div>
         <div class="val">-${saveDeqPct}%</div>
-        <div class="sub">${BFS_DATA.dequeued} → ${BI_DATA.dequeued} 次（相遇點 (${BI_DATA.meet[0]},${BI_DATA.meet[1]})）</div>
+        <div class="sub">${BFS_DATA.dequeued} → ${BI_DATA.dequeued} (met at (${BI_DATA.meet[0]},${BI_DATA.meet[1]}))</div>
       </div>
       <div class="kpi-card">
-        <div class="label">雙源 BFS 減少探索格</div>
+        <div class="label">Bi-BFS Exploration Savings</div>
         <div class="val">-${saveUniqPct}%</div>
-        <div class="sub">${BFS_DATA.discovered} → ${BI_DATA.uniq} 格（總空格 ${TOTAL_OPEN}）</div>
+        <div class="sub">${BFS_DATA.discovered} → ${BI_DATA.uniq} cells (${TOTAL_OPEN} open total)</div>
       </div>
       <div class="kpi-card">
-        <div class="label">動態 Flood Fill 重算次數</div>
-        <div class="val">${FF_DATA.refloodCount} 次</div>
-        <div class="sub">累計出隊 ${FF_DATA.totalDeq.toLocaleString()} 次 · 發現 ${FF_DATA.knownWalls}/${TOTAL_WALLS} 面牆</div>
+        <div class="label">Dynamic FF Re-floods</div>
+        <div class="val">${FF_DATA.refloodCount} times</div>
+        <div class="sub">${FF_DATA.totalDeq.toLocaleString()} total dequeues · ${FF_DATA.knownWalls}/${TOTAL_WALLS} walls found</div>
       </div>
     `;
 
@@ -1727,15 +1950,15 @@ point outqueue(queue *q) {
       const xv = Math.round((maxX / 4) * i);
       lSvg += `<text x="${sx(xv)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="#64748b">${xv}</text>`;
     }
-    lSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">累計出隊次數</text>`;
+    lSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Cumulative Dequeues</text>`;
     lSvg += `<polyline points="${ptsBFS}" fill="none" stroke="#2563eb" stroke-width="2.8"/>`;
     lSvg += `<polyline points="${ptsBI}" fill="none" stroke="#7c3aed" stroke-width="2.8"/>`;
     lSvg += `<circle cx="${sx(bfsLast[0])}" cy="${sy(bfsLast[1])}" r="5" fill="#2563eb"/>`;
     lSvg += `<text x="${sx(bfsLast[0]) - 6}" y="${sy(bfsLast[1]) - 9}" text-anchor="end" font-size="11" font-weight="700" fill="#2563eb">(${bfsLast[0]}, ${bfsLast[1]})</text>`;
     lSvg += `<circle cx="${sx(biLast[0])}" cy="${sy(biLast[1])}" r="5.5" fill="#facc15" stroke="#7c3aed" stroke-width="2"/>`;
-    lSvg += `<text x="${sx(biLast[0]) - 6}" y="${sy(biLast[1]) + 18}" text-anchor="end" font-size="11" font-weight="700" fill="#7c3aed">相遇 (${biLast[0]}, ${biLast[1]})</text>`;
-    lSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#2563eb"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">基礎 BFS</text>`;
-    lSvg += `<rect x="${padL + 110}" y="8" width="12" height="4" rx="2" fill="#7c3aed"/><text x="${padL + 128}" y="14" font-size="11.5" font-weight="600" fill="currentColor">雙源 BFS</text>`;
+    lSvg += `<text x="${sx(biLast[0]) - 6}" y="${sy(biLast[1]) + 18}" text-anchor="end" font-size="11" font-weight="700" fill="#7c3aed">Met (${biLast[0]}, ${biLast[1]})</text>`;
+    lSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#2563eb"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Basic BFS</text>`;
+    lSvg += `<rect x="${padL + 115}" y="8" width="12" height="4" rx="2" fill="#7c3aed"/><text x="${padL + 133}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Bidirectional BFS</text>`;
     lSvg += `</svg>`;
     $("cmp-line-wrap").innerHTML = lSvg;
 
@@ -1751,15 +1974,15 @@ point outqueue(queue *q) {
     for (let s = 0; s <= 24; s += 6) {
       fSvg += `<text x="${fx(s)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="#64748b">${s}</text>`;
     }
-    fSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">機器人移動步數</text>`;
+    fSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Robot Steps</text>`;
     fSvg += `<polyline points="${ptsFF}" fill="none" stroke="#0d9488" stroke-width="2.6"/>`;
     FF_DATA.distHistory.forEach((h) => {
       if (h.reflooded) {
         fSvg += `<circle cx="${fx(h.step)}" cy="${fy(h.dist)}" r="4.5" fill="#f97316" stroke="#fff" stroke-width="1.2"/>`;
       }
     });
-    fSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#0d9488"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">距終點估計值</text>`;
-    fSvg += `<circle cx="${padL + 135}" cy="10" r="4.5" fill="#f97316"/><text x="${padL + 145}" y="14" font-size="11.5" font-weight="600" fill="currentColor">觸發 Re-flood（共 ${FF_DATA.refloodCount} 次）</text>`;
+    fSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#0d9488"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Est. Distance to Goal</text>`;
+    fSvg += `<circle cx="${padL + 190}" cy="10" r="4.5" fill="#f97316"/><text x="${padL + 200}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Re-flood Trigger (${FF_DATA.refloodCount} total)</text>`;
     fSvg += `</svg>`;
     $("cmp-ff-wrap").innerHTML = fSvg;
 
@@ -1767,34 +1990,33 @@ point outqueue(queue *q) {
     $("cmp-table").innerHTML = `
       <thead>
         <tr>
-          <th>比較項目</th>
-          <th>基礎 BFS（<code>bfs_5.c</code>）</th>
-          <th>雙源 BFS（<code>bfs++.c</code>）</th>
-          <th>動態 Flood Fill（<code>floodfill_5.c</code>）</th>
+          <th>Metric</th>
+          <th>Basic BFS (<code>bfs_5.c</code>)</th>
+          <th>Bidirectional BFS (<code>bfs++.c</code>)</th>
+          <th>Dynamic Flood Fill (<code>floodfill_6.c</code>)</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td>地圖資訊假設</td><td>已知完整迷宮</td><td>已知完整迷宮</td><td>初始未知（<code>knownMaze = {0}</code>），邊走邊感測</td></tr>
-        <tr><td>搜尋方向</td><td>單源：<code>(0,0) → (12,12)</code></td><td>雙源：起點與終點同步擴散</td><td>反向：從 <code>(12,12)</code> 建距離場</td></tr>
-        <tr><td>四方向順序</td><td>下、上、右、左</td><td>上、下、左、右</td><td>下、上、右、左</td></tr>
-        <tr><td>佇列結構</td><td>Linked List（無 <code>size</code>）</td><td>Linked List（含 <code>size</code>）</td><td>Linked List（無 <code>size</code>）</td></tr>
-        <tr><td>停機條件</td><td>出隊碰到終點 <code>break</code></td><td>雙邊擴展相遇即停</td><td>單次建場跑完整圖；外層走到終點停</td></tr>
-        <tr><td>實測步數</td><td><strong>${BFS_DATA.steps} 步</strong></td><td><strong>${BI_DATA.ans} 步</strong>（${BI_DATA.fromS} + ${BI_DATA.fromE}）</td><td><strong>${FF_DATA.steps} 步</strong></td></tr>
-        <tr><td>唯一探索格數</td><td>${BFS_DATA.discovered} / ${TOTAL_OPEN}</td><td>${BI_DATA.uniq} / ${TOTAL_OPEN}（省 ${saveUniqPct}%）</td><td>單次初始 ${FF_DATA.initDeq} → 終局 ${FF_DATA.finalDisc}</td></tr>
-        <tr><td>總出隊次數</td><td>${BFS_DATA.dequeued} 次（佇列剩 1 格 <code>(10,10)</code>）</td><td>${BI_DATA.dequeued} 次（省 ${saveDeqPct}%）</td><td>累計 ${FF_DATA.totalDeq.toLocaleString()} 次（含 ${FF_DATA.refloodCount} 次重算）</td></tr>
-        <tr><td>新增關鍵函式</td><td><em>基準版</em></td><td><code>expandLayer()</code></td><td><code>floodFill()</code>、<code>senseWalls()</code>、<code>printDistMap()</code></td></tr>
+        <tr><td>Map Assumption</td><td>Full maze known upfront</td><td>Full maze known upfront</td><td>Starts unknown (<code>knownMaze = {0}</code>); senses while moving</td></tr>
+        <tr><td>Search Direction</td><td>Single-source: <code>(0,0) → (12,12)</code></td><td>Dual-source: start &amp; end expand simultaneously</td><td>Reverse field from <code>(12,12)</code></td></tr>
+        <tr><td>Direction Order</td><td>Down, Up, Right, Left</td><td>Up, Down, Left, Right</td><td>Down, Up, Right, Left</td></tr>
+        <tr><td>Queue Structure</td><td>Linked List (no <code>size</code>)</td><td>Linked List (with <code>size</code>)</td><td>Linked List (no <code>size</code>)</td></tr>
+        <tr><td>Stop Condition</td><td><code>break</code> when goal dequeued</td><td>Stops immediately when frontiers meet</td><td>Full grid per flood; outer loop stops at goal</td></tr>
+        <tr><td>Measured Steps</td><td><strong>${BFS_DATA.steps} steps</strong></td><td><strong>${BI_DATA.ans} steps</strong> (${BI_DATA.fromS} + ${BI_DATA.fromE})</td><td><strong>${FF_DATA.steps} steps</strong></td></tr>
+        <tr><td>Unique Cells Explored</td><td>${BFS_DATA.discovered} / ${TOTAL_OPEN}</td><td>${BI_DATA.uniq} / ${TOTAL_OPEN} (-${saveUniqPct}%)</td><td>${FF_DATA.initDeq} initial → ${FF_DATA.finalDisc} final reachable</td></tr>
+        <tr><td>Total Dequeues</td><td>${BFS_DATA.dequeued} (1 node left: <code>(10,10)</code>)</td><td>${BI_DATA.dequeued} (-${saveDeqPct}%)</td><td>${FF_DATA.totalDeq.toLocaleString()} cumulative (${FF_DATA.refloodCount} re-floods)</td></tr>
+        <tr><td>Added Key Functions</td><td><em>Baseline</em></td><td><code>expandLayer()</code></td><td><code>floodFill()</code>, <code>senseWalls()</code>, <code>printDistMap()</code></td></tr>
       </tbody>
     `;
   }
 
   // ==================== Code Viewers ====================
-  function showExtraCode(fnKey) {
-    state.extraFn = fnKey;
-    document.querySelectorAll("#extra-tabs button").forEach((b) => {
-      b.classList.toggle("primary", b.dataset.fn === fnKey);
+  function showExtFile(fileKey) {
+    state.extFile = fileKey;
+    document.querySelectorAll("#ext-file-tabs button").forEach((b) => {
+      b.classList.toggle("primary", b.dataset.file === fileKey);
     });
-    const item = EXTRA_FUNCS[fnKey];
-    $("p2-code-view").innerHTML = highlightC(item.code);
+    $("p2-code-view").innerHTML = highlightC(EXT_FILES[fileKey].code);
   }
 
   // ==================== Events ====================
@@ -1802,7 +2024,7 @@ point outqueue(queue *q) {
     const html = document.documentElement;
     const dark = html.getAttribute("data-theme") === "dark";
     html.setAttribute("data-theme", dark ? "light" : "dark");
-    $("theme-toggle").textContent = dark ? "深色模式" : "淺色模式";
+    $("theme-toggle").textContent = dark ? "Dark Mode" : "Light Mode";
   });
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1858,11 +2080,11 @@ point outqueue(queue *q) {
   $("ext-slider").addEventListener("input", (e) => { stopExt(); renderExt(Number(e.target.value)); });
   ["ext-opt-dist", "ext-opt-path", "ext-opt-hidden"].forEach((id) => $(id).addEventListener("change", () => renderExt(state.extStep)));
 
-  document.querySelectorAll("#extra-tabs button").forEach((btn) => {
-    btn.addEventListener("click", () => showExtraCode(btn.dataset.fn));
+  document.querySelectorAll("#ext-file-tabs button").forEach((btn) => {
+    btn.addEventListener("click", () => showExtFile(btn.dataset.file));
   });
-  $("p2-copy").addEventListener("click", () => copyWithFeedback($("p2-copy"), EXTRA_FUNCS[state.extraFn].code, "Copy Source"));
-  $("p2-dl").addEventListener("click", () => downloadText(EXTRA_FUNCS[state.extraFn].filename, EXTRA_FUNCS[state.extraFn].code));
+  $("p2-copy").addEventListener("click", () => copyWithFeedback($("p2-copy"), EXT_FILES[state.extFile].code, "Copy Source"));
+  $("p2-dl").addEventListener("click", () => downloadText(EXT_FILES[state.extFile].filename, EXT_FILES[state.extFile].code));
 
   // Page 3 bar toggle
   $("bar-mode-single").addEventListener("click", () => {
@@ -1882,7 +2104,7 @@ point outqueue(queue *q) {
   $("p1-code-view").innerHTML = highlightC(RAW_BFS);
   renderBFS(BFS_DATA.snaps.length - 1);
   renderExt(extMax);
-  showExtraCode("floodFill");
+  showExtFile("floodfill");
   renderComparisonPage();
 })();
 </script>
