@@ -1,676 +1,1007 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Maze Pathfinding Project: BFS → Dynamic Flood Fill &amp; Bidirectional BFS</title>
+<title>Maze Pathfinding Project: Basic BFS → Double Source BFS &amp; Dynamic Flood Fill</title>
 <style>
-:root {
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --border: #cbd5e1;
-  --border-soft: #e2e8f0;
-  --text: #0f172a;
-  --muted: #475569;
-  --accent-bfs: #2563eb;
-  --accent-bfs-soft: #dbeafe;
-  --accent-ff: #0d9488;
-  --accent-ff-soft: #ccfbf1;
-  --accent-bi: #7c3aed;
-  --accent-bi-soft: #ede9fe;
-  --wall: #1e293b;
-  --path-bfs: #ef4444;
-  --path-ff: #f97316;
-  --path-bi-e: #9333ea;
-  --start: #10b981;
-  --end: #dc2626;
-  --meet: #facc15;
-  --unexp: #f59e0b;
-  --code-bg: #0f172a;
-  --code-text: #e2e8f0;
-  --shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
-}
-[data-theme="dark"] {
-  --bg: #0b1120;
-  --surface: #131c2e;
-  --surface-alt: #1b263d;
-  --border: #334155;
-  --border-soft: #1e293b;
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent-bfs: #3b82f6;
-  --accent-bfs-soft: #1e3a5f;
-  --accent-ff: #14b8a6;
-  --accent-ff-soft: #114340;
-  --accent-bi: #a78bfa;
-  --accent-bi-soft: #2e1f54;
-  --wall: #020617;
-  --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", Roboto, Arial, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.55;
-  min-height: 100vh;
-}
-.container { max-width: 1340px; margin: 0 auto; padding: 20px 24px 48px; }
-header {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 16px; background: var(--surface); border: 1px solid var(--border-soft);
-  border-radius: 16px; padding: 20px 24px; box-shadow: var(--shadow); margin-bottom: 18px;
-}
-.title-group h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; }
-.title-group p { font-size: 0.9rem; color: var(--muted); margin-top: 3px; }
-.header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.badge {
-  font-size: 0.78rem; font-weight: 600; padding: 5px 11px; border-radius: 999px;
-  background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted);
-}
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  font-size: 0.85rem; font-weight: 600; padding: 7px 14px; border-radius: 9px;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  cursor: pointer; transition: all 0.15s ease;
-}
-.btn:hover { background: var(--surface-alt); border-color: var(--accent-bfs); }
-.btn.primary { background: var(--accent-bfs); color: #fff; border-color: var(--accent-bfs); }
-.btn.primary:hover { filter: brightness(1.08); }
-.btn.small { padding: 5px 11px; font-size: 0.8rem; }
-.tabs {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
-  background: var(--surface); border: 1px solid var(--border-soft);
-  border-radius: 12px; padding: 6px; box-shadow: var(--shadow);
-}
-.tab-btn {
-  flex: 1 1 190px; padding: 10px 14px; border: none; border-radius: 8px;
-  background: transparent; color: var(--muted); font-size: 0.9rem; font-weight: 700;
-  cursor: pointer; transition: all 0.15s ease;
-}
-.tab-btn:hover { color: var(--text); background: var(--surface-alt); }
-.tab-btn.active { background: var(--accent-bfs); color: #fff; }
-.panel { display: none; }
-.panel.active { display: block; }
-.card {
-  background: var(--surface); border: 1px solid var(--border-soft);
-  border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
-}
-.card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 8px; }
-.card h3 { font-size: 0.98rem; font-weight: 700; margin-bottom: 6px; }
-.controls {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
-  background: var(--surface); border: 1px solid var(--border-soft);
-  border-radius: 14px; padding: 14px 18px; box-shadow: var(--shadow); margin-bottom: 18px;
-}
-.ctrl-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.scrubber-wrap { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; }
-.scrubber-wrap input[type="range"] { flex: 1; accent-color: var(--accent-bfs); cursor: pointer; }
-.toggle-label {
-  display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem;
-  font-weight: 600; color: var(--muted); cursor: pointer; user-select: none;
-}
-.sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 18px; }
-.sim-single-grid {
-  display: grid; grid-template-columns: minmax(340px, 560px) 1fr; gap: 18px; align-items: start;
-}
-@media (max-width: 980px) {
-  .sim-single-grid { grid-template-columns: 1fr; }
-}
-.sim-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-.algo-tag {
-  display: inline-block; font-size: 0.72rem; font-weight: 700;
-  padding: 3px 8px; border-radius: 6px; letter-spacing: 0.03em;
-}
-.tag-bfs { background: var(--accent-bfs-soft); color: var(--accent-bfs); }
-.tag-ff { background: var(--accent-ff-soft); color: var(--accent-ff); }
-.tag-bi { background: var(--accent-bi-soft); color: var(--accent-bi); }
-.status-pill {
-  font-size: 0.76rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
-  background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted);
-  white-space: nowrap;
-}
-.status-pill.done { background: #dcfce7; color: #166534; border-color: #86efac; }
-.status-pill.reflood { background: #ffedd5; color: #9a3412; border-color: #fdba74; }
-.maze-wrap { position: relative; width: 100%; max-width: 490px; margin: 0 auto 12px; }
-.maze-board {
-  display: grid; width: 100%; aspect-ratio: 1 / 1; border: 2px solid var(--wall);
-  border-radius: 8px; overflow: hidden; background: var(--surface-alt);
-}
-.cell {
-  position: relative; display: flex; align-items: center; justify-content: center;
-  border: 0.5px solid rgba(148, 163, 184, 0.35);
-  font-size: clamp(8px, 1vw, 12px); font-weight: 700; user-select: none;
-  transition: background-color 0.14s ease;
-}
-.cell.wall { background: var(--wall); border-color: rgba(15, 23, 42, 0.5); }
-.cell.wall-new {
-  background: #991b1b !important; color: #fff !important;
-  box-shadow: inset 0 0 0 2px #fca5a5;
-}
-.cell.hidden-wall {
-  background-image: repeating-linear-gradient(
-    -45deg, rgba(100,116,139,0.22), rgba(100,116,139,0.22) 3px,
-    transparent 3px, transparent 6px
-  );
-}
-.cell.open { background: var(--surface-alt); color: var(--muted); }
-.cell.start { background: var(--start) !important; color: #fff !important; }
-.cell.end { background: var(--end) !important; color: #fff !important; }
-.cell.robot {
-  background: #16a34a !important; color: #fff !important;
-  box-shadow: inset 0 0 0 2.5px #bbf7d0, 0 0 10px rgba(22, 163, 74, 0.7);
-  z-index: 3;
-}
-.cell.meet {
-  background: var(--meet) !important; color: #0f172a !important;
-  box-shadow: inset 0 0 0 2.5px #854d0e, 0 0 10px rgba(250, 204, 21, 0.9);
-  z-index: 3;
-}
-.cell.unexp { background: var(--unexp) !important; color: #0f172a !important; box-shadow: inset 0 0 0 2px #92400e; }
-.cell.active { box-shadow: inset 0 0 0 3px #facc15, 0 0 8px rgba(250, 204, 21, 0.9); z-index: 3; }
-.path-overlay {
-  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4;
-}
-.stats-row {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
-}
-.stat-box {
-  background: var(--surface-alt); border: 1px solid var(--border-soft);
-  border-radius: 9px; padding: 8px 10px; text-align: center;
-}
-.stat-box .k { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
-.stat-box .v { font-size: 1.02rem; font-weight: 800; margin-top: 1px; }
-.queue-box {
-  background: var(--surface-alt); border: 1px solid var(--border-soft);
-  border-radius: 10px; padding: 10px 12px; margin-top: 8px;
-}
-.queue-title {
-  display: flex; justify-content: space-between; font-size: 0.78rem;
-  font-weight: 700; color: var(--muted); margin-bottom: 6px;
-}
-.queue-strip {
-  display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px;
-  min-height: 30px;
-}
-.q-node {
-  flex: 0 0 auto; font-size: 0.74rem; font-weight: 700; padding: 3px 8px;
-  border-radius: 6px; background: var(--surface); border: 1px solid var(--border);
-  white-space: nowrap;
-}
-.q-node.front { border-color: var(--accent-bfs); background: var(--accent-bfs-soft); color: var(--accent-bfs); }
-.q-node.front-bi { border-color: var(--accent-bi); background: var(--accent-bi-soft); color: var(--accent-bi); }
-.q-empty { font-size: 0.78rem; color: var(--muted); font-style: italic; }
-.event-banner {
-  font-size: 0.81rem; padding: 8px 12px; border-radius: 8px;
-  background: var(--surface-alt); border: 1px solid var(--border-soft);
-  color: var(--text); min-height: 38px; display: flex; align-items: center;
-}
-.event-banner.warn {
-  background: #fff7ed; color: #9a3412; border-color: #fdba74;
-}
-[data-theme="dark"] .event-banner.warn {
-  background: #431407; color: #fed7aa; border-color: #9a3412;
-}
-.legend {
-  display: flex; flex-wrap: wrap; gap: 12px 16px; font-size: 0.8rem; color: var(--muted);
-  margin-top: 10px; justify-content: center;
-}
-.legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.swatch { width: 13px; height: 13px; border-radius: 3px; display: inline-block; border: 1px solid rgba(15,23,42,0.2); }
-.hover-readout {
-  font-size: 0.78rem; color: var(--muted); text-align: center; min-height: 18px; margin-bottom: 8px;
-}
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #2563eb;
+    --primary-soft: #dbeafe;
+    --secondary: #0f766e;
+    --secondary-soft: #ccfbf1;
+    --accent: #ea580c;
+    --accent-soft: #ffedd5;
+    --danger: #dc2626;
+    --danger-soft: #fee2e2;
+    --start: #16a34a;
+    --end: #dc2626;
+    --wall: #1e293b;
+    --code-bg: #0f172a;
+    --code-ink: #e2e8f0;
+    --radius: 14px;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    padding-bottom: 48px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0f766e 100%);
+    color: #fff;
+    padding: 20px 24px 0;
+    box-shadow: 0 4px 20px rgba(15,23,42,0.18);
+  }
+  .header-inner { max-width: 1420px; margin: 0 auto; }
+  .header-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 14px; }
+  header h1 { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.01em; }
+  header p { font-size: 0.87rem; color: #cbd5e1; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; }
+  .tab-btn {
+    background: rgba(255,255,255,0.1);
+    color: #e2e8f0;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 10px 10px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .tab-btn.active { background: var(--bg); color: var(--primary); }
 
-/* Code viewer */
-.code-toolbar {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-  gap: 10px; margin-bottom: 10px;
-}
-.code-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-pre.code-view {
-  background: var(--code-bg); color: var(--code-text); border-radius: 10px;
-  padding: 16px; overflow: auto; max-height: 540px; font-size: 0.82rem; line-height: 1.5;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-.tok-kw { color: #93c5fd; font-weight: 600; }
-.tok-ty { color: #5eead4; }
-.tok-str { color: #fde68a; }
-.tok-num { color: #fca5a5; }
-.tok-pp { color: #c4b5fd; }
-.tok-fn { color: #7dd3fc; }
-.tok-cm { color: #94a3b8; font-style: italic; }
+  main { max-width: 1420px; margin: 20px auto 0; padding: 0 18px; }
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-/* Charts & KPIs */
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
-.kpi-card {
-  background: var(--surface); border: 1px solid var(--border-soft);
-  border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow);
-}
-.kpi-card .label { font-size: 0.78rem; font-weight: 700; color: var(--muted); }
-.kpi-card .val { font-size: 1.55rem; font-weight: 800; margin-top: 4px; }
-.kpi-card .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-.charts-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 18px; }
-.chart-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
-.svg-wrap { width: 100%; overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
-th { font-size: 0.8rem; color: var(--muted); background: var(--surface-alt); }
-tr:last-child td { border-bottom: none; }
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.84em; background: var(--surface-alt); border: 1px solid var(--border-soft);
-  padding: 1px 5px; border-radius: 4px;
-}
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .card h2 {
+    font-size: 1.04rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+  .badge-teal { background: var(--secondary-soft); color: var(--secondary); }
+  .badge-orange { background: var(--accent-soft); color: var(--accent); }
+  .badge-red { background: var(--danger-soft); color: var(--danger); }
 
-/* Notes grid */
-.notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-.note-card {
-  background: var(--surface-alt); border: 1px solid var(--border-soft);
-  border-radius: 12px; padding: 14px 16px;
-}
-.note-card h3 { font-size: 0.96rem; margin-bottom: 6px; color: var(--text); }
-.note-card p, .note-card li { font-size: 0.86rem; color: var(--muted); }
-.note-card ul { padding-left: 18px; margin-top: 4px; }
-footer { text-align: center; font-size: 0.8rem; color: var(--muted); margin-top: 24px; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  button.btn {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button.btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.btn-primary:hover:not(:disabled) { background: #1d4ed8; color: #fff; }
+  button.btn-teal { background: var(--secondary); border-color: var(--secondary); color: #fff; }
+  button.btn-teal:hover:not(:disabled) { background: #115e59; color: #fff; }
+  .slider-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 170px; padding: 0 4px; }
+  .slider-wrap input[type=range] { flex: 1; accent-color: var(--primary); }
+  select, label.chk { font-size: 0.83rem; color: var(--ink); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  select { padding: 5px 8px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; }
+
+  .p1-grid { display: grid; grid-template-columns: minmax(340px, 515px) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 1020px) { .p1-grid { grid-template-columns: 1fr; } }
+
+  .board-wrap { position: relative; width: 100%; max-width: 495px; margin: 0 auto; aspect-ratio: 1 / 1; }
+  .board-wrap-compact { position: relative; width: 100%; max-width: 410px; margin: 0 auto; aspect-ratio: 1 / 1; }
+  .maze-grid {
+    display: grid;
+    grid-template-columns: repeat(13, 1fr);
+    grid-template-rows: repeat(13, 1fr);
+    width: 100%;
+    height: 100%;
+    border: 2px solid #0f172a;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+    user-select: none;
+  }
+  .path-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+  .cell {
+    border: 1px solid rgba(148,163,184,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.56rem, 0.9vw, 0.76rem);
+    font-weight: 700;
+    position: relative;
+    transition: background 0.1s ease, color 0.1s ease, box-shadow 0.1s ease;
+  }
+  .cell.wall { background: var(--wall); border-color: #0f172a; }
+  .cell.wall-unknown {
+    background: repeating-linear-gradient(45deg, #f1f5f9, #f1f5f9 4px, #cbd5e1 4px, #cbd5e1 8px);
+    color: #475569;
+  }
+  .cell.wall-new { background: var(--danger); border-color: #7f1d1d; color: #fff; box-shadow: inset 0 0 0 2px #fecaca; z-index: 4; }
+  .cell.in-q { box-shadow: inset 0 0 0 2px var(--primary); }
+  .cell.in-qs { box-shadow: inset 0 0 0 2px var(--primary); }
+  .cell.in-qe { box-shadow: inset 0 0 0 2px var(--danger); }
+  .cell.is-cur { box-shadow: inset 0 0 0 3px var(--accent); z-index: 5; transform: scale(1.04); }
+  .cell.is-meet { background: #fef08a !important; color: #854d0e !important; box-shadow: inset 0 0 0 3px #ca8a04; z-index: 6; }
+  .cell.is-start::after, .cell.is-end::after {
+    content: attr(data-tag);
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    font-size: 0.48rem;
+    font-weight: 900;
+    line-height: 1;
+    padding: 1px 2px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.92);
+  }
+  .cell.is-start::after { color: var(--start); }
+  .cell.is-end::after { color: var(--end); }
+  .cell.is-robot { background: var(--start) !important; color: #fff !important; border-radius: 4px; z-index: 6; box-shadow: 0 0 0 2px #dcfce7; }
+  .cell.on-path { box-shadow: inset 0 0 0 2px #ea580c; }
+  .cell.wave-reset { background: #e2e8f0 !important; color: #94a3b8 !important; }
+  .cell.wave-front { background: #22d3ee !important; color: #083344 !important; box-shadow: inset 0 0 0 2px #0284c7; z-index: 5; }
+  .cell.wave-done { transition: background 0.08s ease; }
+  .cell.ff-hover, .mat-cell.ff-hover { outline: 2.5px solid #2563eb !important; outline-offset: -1px; z-index: 9 !important; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; font-size: 0.76rem; color: var(--muted); justify-content: center; }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(15,23,42,0.2); display: inline-block; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .stat-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .stat-box .val { font-size: 1.08rem; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .stat-box .lbl { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+
+  .msg-bar {
+    background: #eff6ff;
+    border-left: 4px solid var(--primary);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #1e3a8a;
+    margin-bottom: 12px;
+  }
+  .msg-bar.warn { background: #fff7ed; border-color: var(--accent); color: #9a3412; }
+  .msg-bar.ok { background: #f0fdf4; border-color: var(--start); color: #166534; }
+  .msg-bar.teal { background: #f0fdfa; border-color: var(--secondary); color: #115e59; }
+
+  .queue-strip {
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 12px;
+  }
+  .queue-title { font-size: 0.77rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .q-pills { display: flex; flex-wrap: wrap; gap: 5px; min-height: 24px; align-items: center; }
+  .pill { font-size: 0.72rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 7px; border-radius: 6px; background: var(--primary-soft); color: #1e40af; font-weight: 700; }
+  .pill-end { background: var(--danger-soft); color: #991b1b; }
+  .pill-front { outline: 2px solid #0f172a; }
+
+  /* 3-Panel Flood Fill Layout */
+  .ff-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #f0fdfa;
+    border: 1px solid #99f6e4;
+    border-left: 4px solid var(--secondary);
+    border-radius: 8px;
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: #115e59;
+  }
+  .ff-status-bar.reflood { background: #fff7ed; border-color: #fed7aa; border-left-color: var(--accent); color: #9a3412; }
+  .ff-status-bar.ok { background: #f0fdf4; border-color: #bbf7d0; border-left-color: var(--start); color: #166534; }
+  .ff-wave-meter { display: flex; align-items: center; gap: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; font-weight: 700; min-width: 215px; }
+  .wave-track { flex: 1; height: 8px; background: rgba(15,23,42,0.1); border-radius: 999px; overflow: hidden; min-width: 90px; }
+  .wave-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #06b6d4, #0f766e); border-radius: 999px; transition: width 0.04s linear; }
+  .ff-status-bar.reflood .wave-fill { background: linear-gradient(90deg, #f97316, #06b6d4); }
+
+  .ff-visual-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 1180px) { .ff-visual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 760px) { .ff-visual-grid { grid-template-columns: 1fr; } }
+
+  .panel-box {
+    background: #fcfdff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .panel-box-head h3 { font-size: 0.92rem; font-weight: 800; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .panel-box-head span { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
+
+  .mat-wrap { width: 100%; max-width: 410px; margin: 0 auto; aspect-ratio: 1 / 1; }
+  .mat-grid {
+    display: grid;
+    grid-template-columns: 0.85fr repeat(13, 1fr);
+    grid-template-rows: 0.85fr repeat(13, 1fr);
+    width: 100%;
+    height: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    user-select: none;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 7px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .mat-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.46rem, 0.7vw, 0.64rem);
+    font-weight: 700;
+    color: #64748b;
+    background: #f1f5f9;
+    border: 1px solid rgba(203,213,225,0.55);
+  }
+  .mat-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(0.48rem, 0.74vw, 0.68rem);
+    font-weight: 700;
+    border: 1px solid rgba(203,213,225,0.45);
+    position: relative;
+    cursor: default;
+    transition: background 0.08s ease, color 0.08s ease;
+  }
+  .mat-k0 { background: #f8fafc; color: #94a3b8; }
+  .mat-k0-hid { background: repeating-linear-gradient(45deg, #f8fafc, #f8fafc 3px, #e2e8f0 3px, #e2e8f0 6px); color: #475569; }
+  .mat-k1 { background: #1e293b; color: #f8fafc; }
+  .mat-k1-new { background: #dc2626 !important; color: #fff !important; box-shadow: inset 0 0 0 1.5px #fecaca; z-index: 4; }
+  .mat-d-wall { background: #1e293b; color: #94a3b8; }
+  .mat-d-new { background: #dc2626 !important; color: #fff !important; box-shadow: inset 0 0 0 1.5px #fef08a; z-index: 4; }
+  .mat-d-reset { background: #e2e8f0 !important; color: #94a3b8 !important; }
+  .mat-d-wave { background: #06b6d4 !important; color: #083344 !important; box-shadow: inset 0 0 0 1.5px #cffafe; z-index: 5; font-weight: 900; }
+  .mat-d-chg { box-shadow: inset 0 0 0 2px #f97316; }
+  .mat-robot { box-shadow: inset 0 0 0 2px #16a34a !important; color: #166534 !important; font-weight: 900; z-index: 6; }
+  .mat-k0.mat-robot, .mat-k0-hid.mat-robot { background: #dcfce7 !important; }
+  .mat-end-mark { box-shadow: inset 0 0 0 2px #dc2626; }
+
+  .ff-hover-bar {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    min-height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ff-hover-bar b { color: var(--ink); }
+
+  .reflood-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .rf-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .rf-chip:hover { border-color: var(--accent); color: var(--accent); background: #fff7ed; }
+  .rf-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rf-chip.init { border-color: var(--secondary); color: var(--secondary); }
+  .rf-chip.init.active { background: var(--secondary); color: #fff; }
+
+  .code-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+  .code-meta { font-size: 0.8rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .code-box {
+    background: var(--code-bg);
+    color: var(--code-ink);
+    border-radius: 10px;
+    overflow: auto;
+    max-height: 520px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+    line-height: 1.52;
+    padding: 12px 0;
+  }
+  .code-box-tall { max-height: 540px; }
+  .code-line { display: flex; padding: 0 14px 0 8px; white-space: pre; }
+  .code-line:hover { background: rgba(255,255,255,0.06); }
+  .ln { width: 38px; min-width: 38px; text-align: right; padding-right: 12px; color: #64748b; user-select: none; }
+  .kw { color: #93c5fd; font-weight: 600; }
+  .pp { color: #c084fc; }
+  .ty { color: #5eead4; }
+  .str { color: #fde68a; }
+  .num { color: #fca5a5; }
+  .cm { color: #64748b; font-style: italic; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi .k-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  .kpi .k-val { font-size: 1.48rem; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .kpi .k-sub { font-size: 0.76rem; color: var(--muted); }
+
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+  .svg-chart { width: 100%; height: auto; display: block; background: #fafcff; border: 1px solid var(--line); border-radius: 10px; }
+
+  table.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  table.cmp-table th, table.cmp-table td { border: 1px solid var(--line); padding: 9px 11px; text-align: left; vertical-align: top; }
+  table.cmp-table th { background: #f1f5f9; font-weight: 700; color: var(--ink); }
+  table.cmp-table tr:nth-child(even) td { background: #fafcff; }
+  table.cmp-table code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; background: #f1f5f9; padding: 1px 5px; border-radius: 4px; color: #0f172a; }
+
+  .notes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 14px; }
+  @media (max-width: 820px) { .notes-grid { grid-template-columns: 1fr; } }
+  .note-box { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .note-box h3 { font-size: 0.94rem; margin-bottom: 6px; color: var(--primary); }
+  .note-box p { font-size: 0.86rem; color: #334155; }
+  footer { text-align: center; font-size: 0.78rem; color: var(--muted); margin-top: 28px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: #0f172a; color: #fff; padding: 9px 16px;
+    border-radius: 8px; font-size: 0.84rem; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+  .sub-list { margin: 8px 0 0 18px; font-size: 0.83rem; color: #334155; line-height: 1.65; }
+  .sub-list code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; background: #f1f5f9; padding: 1px 4px; border-radius: 4px; }
+  .flow-hint { font-size: 0.82rem; color: #475569; margin-top: 8px; text-align: center; }
 </style>
 </head>
 <body>
-<div class="container">
-  <header>
-    <div class="title-group">
-      <h1>Maze Pathfinding Project: BFS → Dynamic Flood Fill &amp; Bidirectional BFS</h1>
-      <p>Basic BFS Source · Dual Extended Algorithm Simulators · Live Performance Comparison · C &amp; Python Workflow</p>
-    </div>
-    <div class="header-actions">
-      <span class="badge">13 × 13 Maze · Standalone (No data.js Required)</span>
-      <button class="btn small" id="theme-toggle" type="button">Dark Mode</button>
-    </div>
-  </header>
 
-  <nav class="tabs" id="main-tabs">
-    <button class="tab-btn active" data-tab="p1" type="button">1. Basic BFS &amp; Source Code</button>
-    <button class="tab-btn" data-tab="p2" type="button">2. Extensions: Dynamic FF &amp; Bidirectional BFS</button>
-    <button class="tab-btn" data-tab="p3" type="button">3. Comparison Charts &amp; Analysis</button>
-    <button class="tab-btn" data-tab="p4" type="button">4. C 與 Python 整合流程</button>
-  </nav>
-
-  <!-- ==================== PAGE 1: Basic BFS + Raw Source ==================== -->
-  <section class="panel active" id="panel-p1">
-    <div class="controls">
-      <div class="ctrl-group">
-        <button class="btn primary" id="bfs-play" type="button">Play</button>
-        <button class="btn" id="bfs-prev" type="button">Prev</button>
-        <button class="btn" id="bfs-next" type="button">Next</button>
-        <button class="btn" id="bfs-end" type="button">End</button>
-        <button class="btn" id="bfs-reset" type="button">Reset</button>
-      </div>
-      <div class="scrubber-wrap">
-        <span class="badge" id="bfs-step-label">Step 0 / 0</span>
-        <input id="bfs-slider" type="range" min="0" max="1" value="0">
-      </div>
-      <div class="ctrl-group">
-        <label class="toggle-label">Speed
-          <select id="bfs-speed" class="btn small">
-            <option value="320">Slow</option>
-            <option value="120" selected>Medium</option>
-            <option value="45">Fast</option>
-            <option value="16">Ultra Fast</option>
-          </select>
-        </label>
-        <label class="toggle-label"><input type="checkbox" id="bfs-opt-dist" checked> Distances</label>
-        <label class="toggle-label"><input type="checkbox" id="bfs-opt-path" checked> Shortest Path</label>
+<header>
+  <div class="header-inner">
+    <div class="header-top">
+      <div>
+        <h1>Maze Pathfinding Project: Basic BFS → Double Source BFS &amp; Dynamic Flood Fill</h1>
+        <p>Basic BFS (bfs_6.c) · Double Source BFS (double_source_bfs.c) · Dynamic Flood Fill (floodfill_7.c) · Comparison Charts · Integration Workflow</p>
       </div>
     </div>
+    <nav class="tabs" aria-label="Page Navigation">
+      <button class="tab-btn active" data-tab="p1">1. Basic BFS &amp; Source Code</button>
+      <button class="tab-btn" data-tab="p2">2. Double Source BFS</button>
+      <button class="tab-btn" data-tab="p3">3. Dynamic Flood Fill</button>
+      <button class="tab-btn" data-tab="p4">4. Comparison Charts &amp; Analysis</button>
+      <button class="tab-btn" data-tab="p5">5. C 與 Python 整合流程</button>
+    </nav>
+  </div>
+</header>
 
+<main>
+  <!-- ==================== PAGE 1: BASIC BFS ==================== -->
+  <section id="p1" class="page active">
     <div class="card">
-      <div class="sim-single-grid">
+      <h2>
+        <span>Basic BFS Interactive Playback (13×13 Maze · Linked-List Queue)</span>
+        <span class="badge">bfs_6.c · Exact Logic Replication</span>
+      </h2>
+      <div class="controls">
+        <button class="btn btn-primary" id="p1-play">Play</button>
+        <button class="btn" id="p1-prev">Prev</button>
+        <button class="btn" id="p1-next">Next</button>
+        <button class="btn" id="p1-end">Jump to End</button>
+        <button class="btn" id="p1-reset">Reset</button>
+        <div class="slider-wrap">
+          <span style="font-size:0.8rem;font-weight:700;white-space:nowrap;" id="p1-step-lbl">Step 0 / 74</span>
+          <input type="range" id="p1-slider" min="0" max="74" value="0">
+        </div>
+        <select id="p1-speed" aria-label="Playback Speed">
+          <option value="550">Slow</option>
+          <option value="220" selected>Medium</option>
+          <option value="80">Fast</option>
+          <option value="30">Ultra Fast</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="p1-show-dist" checked> Distances</label>
+        <label class="chk"><input type="checkbox" id="p1-show-path" checked> Shortest Path</label>
+      </div>
+
+      <div class="p1-grid">
         <div>
-          <div class="sim-header">
-            <div>
-              <span class="algo-tag tag-bfs">bfs_5.c</span>
-              <h2 style="margin-top:4px;">Basic BFS (Single-Source · Early Stop at Goal)</h2>
-              <p style="font-size:0.8rem;color:var(--muted);">13 × 13 · Start (0,0) → End (12,12) · Direction order: Down, Up, Right, Left</p>
-            </div>
-            <span class="status-pill" id="bfs-status">Ready</span>
-          </div>
-          <div class="hover-readout" id="bfs-hover">Hover over any cell to inspect coordinates and distance</div>
-          <div class="maze-wrap">
-            <div class="maze-board" id="bfs-grid"></div>
-            <svg class="path-overlay" id="bfs-svg"></svg>
+          <div class="board-wrap">
+            <div class="maze-grid" id="p1-grid"></div>
+            <svg class="path-svg" id="p1-svg" viewBox="0 0 130 130"></svg>
           </div>
           <div class="legend">
-            <span><i class="swatch" style="background:var(--wall)"></i> Wall (1)</span>
-            <span><i class="swatch" style="background:var(--start)"></i> Start (S)</span>
-            <span><i class="swatch" style="background:var(--end)"></i> End (E)</span>
-            <span><i class="swatch" style="background:#3b82f6"></i> Expanded Frontier</span>
-            <span><i class="swatch" style="background:var(--unexp);border-color:#92400e"></i> Enqueued (Not Dequeued)</span>
-            <span><i class="swatch" style="background:#facc15"></i> Current Dequeued Node</span>
-            <span><i class="swatch" style="background:var(--path-bfs)"></i> Shortest Path (Visual Aid)</span>
+            <span class="leg-item"><span class="swatch" style="background:#1e293b"></span>Wall (1)</span>
+            <span class="leg-item"><span class="swatch" style="background:#e0f2fe;border-color:#0284c7"></span>Visited (dist ≥ 0)</span>
+            <span class="leg-item"><span class="swatch" style="background:#fff;box-shadow:inset 0 0 0 2px #2563eb"></span>In Queue</span>
+            <span class="leg-item"><span class="swatch" style="background:#fff;box-shadow:inset 0 0 0 2.5px #ea580c"></span>Dequeued (cur)</span>
+            <span class="leg-item"><span class="swatch" style="background:#16a34a"></span>Start (S)</span>
+            <span class="leg-item"><span class="swatch" style="background:#dc2626"></span>End (E)</span>
           </div>
         </div>
 
         <div>
-          <h3>Live Metrics &amp; FIFO Queue State</h3>
-          <div class="stats-row" id="bfs-stats" style="margin-top:10px;"></div>
-          <div class="queue-box">
+          <div class="msg-bar" id="p1-msg">Initializing: Enqueue start (0,0) with dist[0][0] = 0</div>
+          <div class="stat-row">
+            <div class="stat-box"><div class="val" id="p1-st-deq">0</div><div class="lbl">Dequeues</div></div>
+            <div class="stat-box"><div class="val" id="p1-st-disc">1</div><div class="lbl">Discovered Cells</div></div>
+            <div class="stat-box"><div class="val" id="p1-st-qlen">1</div><div class="lbl">Queue Length</div></div>
+            <div class="stat-box"><div class="val" id="p1-st-dist">0</div><div class="lbl">Current dist</div></div>
+            <div class="stat-box"><div class="val" id="p1-st-ans">-</div><div class="lbl">Shortest Steps</div></div>
+          </div>
+          <div class="queue-strip">
             <div class="queue-title">
-              <span>Linked-List Queue (<code>iniqueue</code> / <code>inqueue</code> / <code>outqueue</code>)</span>
-              <span id="bfs-qlen">Size: 0</span>
+              <span>Linked-List Queue (first → last)</span>
+              <span id="p1-q-count">1 item</span>
             </div>
-            <div class="queue-strip" id="bfs-qstrip"></div>
+            <div class="q-pills" id="p1-q-pills"></div>
           </div>
-          <div class="note-card" style="margin-top:14px;">
-            <h3>Key Walkthrough Notes</h3>
-            <ul>
-              <li><code>bfs_5.c</code> maintains only <code>dist[R][C]</code> (initialized to <code>-1</code>) and prints the minimum step count <code>24</code>. The red line above is reconstructed by the viewer as a visual aid.</li>
-              <li>Search terminates with <code>break</code> as soon as the dequeued node equals the goal <code>(12,12)</code>; <code>delqueue(&amp;q)</code> then frees any node still sitting in the queue.</li>
-              <li>The 4-neighbor expansion order is <code>dr = {1,-1,0,0}</code>, <code>dc = {0,0,1,-1}</code> (Down, Up, Right, Left — matching <code>floodfill_6.c</code>).</li>
-            </ul>
+          <div class="note-box">
+            <h3>Key Walkthrough Points</h3>
+            <p>
+              Direction array order in <code>bfs_6.c</code>:
+              <code>dr = {1, -1, 0, 0}</code>, <code>dc = {0, 0, 1, -1}</code> (<strong>Down → Up → Right → Left</strong>).
+              Starting at <code>(0,0)</code>, cells enter the queue in strict FIFO order and expand layer by layer across equal distances.
+              At <strong>Step 74</strong>, the end node <code>(12,12)</code> is dequeued with <strong>dist = 24</strong> and the loop terminates (<code>break</code>) —
+              at that moment, <code>(10,10)</code> still sits inside the queue, leaving 75 discovered cells total (100% of all open cells).
+            </p>
+          </div>
+          <div class="note-box" style="margin-top:10px;">
+            <h3>Code Output</h3>
+            <pre style="font-family:ui-monospace,monospace;font-size:0.82rem;background:#0f172a;color:#86efac;padding:9px 12px;border-radius:7px;margin-top:4px;">Minimum Number of Steps: 24</pre>
           </div>
         </div>
       </div>
     </div>
 
     <div class="card">
-      <h2 style="margin-bottom:10px;">Basic BFS Raw Source Code</h2>
       <div class="code-toolbar">
-        <div class="code-tabs">
-          <button class="btn small primary" type="button" id="p1-tab-bfs">bfs_5.c</button>
-        </div>
-        <div class="ctrl-group">
-          <button class="btn small" id="p1-copy" type="button">Copy Source</button>
-          <button class="btn small" id="p1-dl" type="button">Download File</button>
-        </div>
-      </div>
-      <pre class="code-view" id="p1-code-view"></pre>
-    </div>
-  </section>
-
-  <!-- ==================== PAGE 2: Extended Dynamic FF & Bi-BFS ==================== -->
-  <section class="panel" id="panel-p2">
-    <div class="controls">
-      <div class="ctrl-group">
-        <button class="btn primary" id="ext-play" type="button">Play</button>
-        <button class="btn" id="ext-prev" type="button">Prev</button>
-        <button class="btn" id="ext-next" type="button">Next</button>
-        <button class="btn" id="ext-end" type="button">End</button>
-        <button class="btn" id="ext-reset" type="button">Reset</button>
-      </div>
-      <div class="scrubber-wrap">
-        <span class="badge" id="ext-step-label">Step 0 / 24</span>
-        <input id="ext-slider" type="range" min="0" max="24" value="0">
-      </div>
-      <div class="ctrl-group">
-        <label class="toggle-label">Speed
-          <select id="ext-speed" class="btn small">
-            <option value="580">Slow</option>
-            <option value="260" selected>Medium</option>
-            <option value="110">Fast</option>
-          </select>
-        </label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-dist" checked> Distances</label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-path" checked> Path Line</label>
-        <label class="toggle-label"><input type="checkbox" id="ext-opt-hidden" checked> Show Undiscovered Walls</label>
-      </div>
-    </div>
-
-    <div class="sim-grid">
-      <!-- Dynamic Flood Fill -->
-      <div class="card">
-        <div class="sim-header">
-          <div>
-            <span class="algo-tag tag-ff">floodfill_6.c</span>
-            <h2 style="margin-top:4px;">Dynamic Flood Fill (Unknown Map + Sensing)</h2>
-            <p style="font-size:0.8rem;color:var(--muted);">Calls <code>senseWalls()</code> each step; re-runs <code>floodFill()</code> from goal on new walls · Order: Down, Up, Right, Left</p>
-          </div>
-          <span class="status-pill" id="ff-status">Ready</span>
-        </div>
-        <div class="hover-readout" id="ff-hover">Hover over any cell to inspect known state and current dist</div>
-        <div class="maze-wrap">
-          <div class="maze-board" id="ff-grid"></div>
-          <svg class="path-overlay" id="ff-svg"></svg>
-        </div>
-        <div class="stats-row" id="ff-stats"></div>
-        <div class="event-banner" id="ff-event">Waiting to start</div>
-      </div>
-
-      <!-- Bidirectional BFS -->
-      <div class="card">
-        <div class="sim-header">
-          <div>
-            <span class="algo-tag tag-bi">bfs++.c</span>
-            <h2 style="margin-top:4px;">Bidirectional BFS (Dual-Frontier Layered Search)</h2>
-            <p style="font-size:0.8rem;color:var(--muted);">Compares <code>qStart.size</code> vs. <code>qEnd.size</code>, expanding the smaller side via <code>expandLayer()</code> · Order: Up, Down, Left, Right</p>
-          </div>
-          <span class="status-pill" id="bi-status">Ready</span>
-        </div>
-        <div class="hover-readout" id="bi-hover">Hover over any cell to inspect distStart / distEnd</div>
-        <div class="maze-wrap">
-          <div class="maze-board" id="bi-grid"></div>
-          <svg class="path-overlay" id="bi-svg"></svg>
-        </div>
-        <div class="stats-row" id="bi-stats"></div>
-        <div class="queue-box">
-          <div class="queue-title">
-            <span><code>qStart</code> (Blue · Start Side)</span>
-            <span id="bi-qslen">Size: 0</span>
-          </div>
-          <div class="queue-strip" id="bi-qsstrip"></div>
-        </div>
-        <div class="queue-box">
-          <div class="queue-title">
-            <span><code>qEnd</code> (Purple · End Side)</span>
-            <span id="bi-qelen">Size: 0</span>
-          </div>
-          <div class="queue-strip" id="bi-qestrip"></div>
+        <h2 style="margin:0;"><span>Original C Source Code (Verbatim)</span><span class="badge badge-teal">bfs_6.c</span></h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="code-meta" id="p1-code-meta">Lines: - · 13×13 maze · Start (0,0) → End (12,12)</span>
+          <button class="btn" id="p1-copy">Copy Source</button>
+          <button class="btn btn-primary" id="p1-download">Download File</button>
         </div>
       </div>
-    </div>
-
-    <div class="legend" style="margin-bottom:18px;">
-      <span><i class="swatch" style="background:var(--wall)"></i> Discovered Wall</span>
-      <span><i class="swatch" style="background:#991b1b;border-color:#fca5a5"></i> Newly Sensed Wall</span>
-      <span><i class="swatch" style="background:repeating-linear-gradient(-45deg,rgba(100,116,139,0.3),rgba(100,116,139,0.3) 3px,transparent 3px,transparent 6px)"></i> Undiscovered Real Wall</span>
-      <span><i class="swatch" style="background:#16a34a"></i> Dynamic Robot (@)</span>
-      <span><i class="swatch" style="background:#0d9488"></i> Flood Fill Distance Field</span>
-      <span><i class="swatch" style="background:#3b82f6"></i> Bi-BFS Start Frontier (distStart)</span>
-      <span><i class="swatch" style="background:#7c3aed"></i> Bi-BFS End Frontier (distEnd)</span>
-      <span><i class="swatch" style="background:var(--meet);border-color:#854d0e"></i> Meeting Point (M)</span>
-    </div>
-
-    <!-- Full Source Files Viewer -->
-    <div class="card">
-      <h2>Full Source Code: Dynamic Flood Fill &amp; Bidirectional BFS</h2>
-      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
-        Switch between the complete C source files for <code>floodfill_6.c</code> and <code>bfs++.c</code>.
+      <div class="code-box code-box-tall" id="p1-code"></div>
+      <p style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
+        Note: The code viewer displays the exact uploaded <code>bfs_6.c</code>. The orange shortest-path overlay in the visualizer is reconstructed via backtracking in JavaScript; <code>bfs_6.c</code> itself only outputs the minimum step count (<code>24</code>). In Page 3 (<code>floodfill_7.c</code>), <code>dist</code> floods backward from <code>(12,12)</code> so the robot simply steps to a neighbor with <code>dist[cur]-1</code>.
       </p>
-      <div class="code-toolbar">
-        <div class="code-tabs" id="ext-file-tabs">
-          <button class="btn small primary" data-file="floodfill" type="button">floodfill_6.c</button>
-          <button class="btn small" data-file="bibfs" type="button">bfs++.c</button>
-        </div>
-        <div class="ctrl-group">
-          <button class="btn small" id="p2-copy" type="button">Copy Source</button>
-          <button class="btn small" id="p2-dl" type="button">Download File</button>
-        </div>
-      </div>
-      <pre class="code-view" id="p2-code-view"></pre>
-
-      <h3 style="margin-top:16px;margin-bottom:8px;">Key Functions Added vs. Basic BFS (<code>bfs_5.c</code>)</h3>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Added Item</th>
-              <th>Source File</th>
-              <th>Role Compared to <code>bfs_5.c</code></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td><code>floodFill(knownMaze, dist, end)</code></td><td><code>floodfill_6.c</code></td><td>Runs a complete reverse BFS from <code>end</code> without breaking early, populating shortest known distances for every reachable cell.</td></tr>
-            <tr><td><code>senseWalls(realMaze, knownMaze, cur)</code></td><td><code>floodfill_6.c</code></td><td>Checks the robot's 4 immediate neighbors against <code>realMaze</code>; records newly discovered walls into <code>knownMaze</code> and returns <code>true</code> to trigger a re-flood.</td></tr>
-            <tr><td><code>printDistMap(knownMaze, dist, cur)</code></td><td><code>floodfill_6.c</code></td><td>Prints a console view showing known walls (<code>#</code>), unreachable cells (<code>.</code>), robot position (<code>@</code>), and numeric distances.</td></tr>
-            <tr><td><code>expandLayer(maze, q, distSelf, distOther, meet)</code></td><td><code>bfs++.c</code></td><td>Expands exactly one level (<code>levelSize = q-&gt;size</code>) in Up, Down, Left, Right order; stops immediately and records <code>meet</code> when touching a cell visited by the opposite frontier.</td></tr>
-            <tr><td><code>int size;</code> (field in <code>queue</code>)</td><td><code>bfs++.c</code></td><td>Tracks queue length across <code>iniqueue</code>, <code>inqueue</code>, and <code>outqueue</code> so the main loop can compare <code>qStart.size &lt;= qEnd.size</code> in O(1) time.</td></tr>
-          </tbody>
-        </table>
-      </div>
     </div>
   </section>
 
-  <!-- ==================== PAGE 3: Comparison Charts ==================== -->
-  <section class="panel" id="panel-p3">
-    <div class="kpi-grid" id="cmp-kpis"></div>
-
+  <!-- ==================== PAGE 2: DOUBLE SOURCE BFS ==================== -->
+  <section id="p2" class="page">
     <div class="card">
-      <div class="chart-toolbar">
+      <h2>
+        <span>Double Source BFS Interactive Playback (Meet in the Middle · Dual Queues)</span>
+        <span class="badge">double_source_bfs.c · Exact Logic Replication</span>
+      </h2>
+      <div class="controls">
+        <button class="btn btn-primary" id="p2-play">Play</button>
+        <button class="btn" id="p2-prev">Prev</button>
+        <button class="btn" id="p2-next">Next</button>
+        <button class="btn" id="p2-end">Jump to End</button>
+        <button class="btn" id="p2-reset">Reset</button>
+        <div class="slider-wrap">
+          <span style="font-size:0.8rem;font-weight:700;white-space:nowrap;" id="p2-step-lbl">Layer 0 / 24</span>
+          <input type="range" id="p2-slider" min="0" max="24" value="0">
+        </div>
+        <select id="p2-speed" aria-label="Playback Speed">
+          <option value="700">Slow</option>
+          <option value="320" selected>Medium</option>
+          <option value="140">Fast</option>
+          <option value="60">Ultra Fast</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="p2-show-dist" checked> Distances</label>
+        <label class="chk"><input type="checkbox" id="p2-show-path" checked> Shortest Path</label>
+      </div>
+
+      <div class="p1-grid">
         <div>
-          <h2 style="margin-bottom:2px;">Core Metrics Bar Chart Comparison</h2>
-          <p style="font-size:0.82rem;color:var(--muted);" id="bar-subtitle">Comparing Basic BFS, Bidirectional BFS, and Dynamic Flood Fill on the same 13×13 maze</p>
+          <div class="board-wrap">
+            <div class="maze-grid" id="p2-grid"></div>
+            <svg class="path-svg" id="p2-svg" viewBox="0 0 130 130"></svg>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#1e293b"></span>Wall (1)</span>
+            <span class="leg-item"><span class="swatch" style="background:#bfdbfe;border-color:#2563eb"></span>Start Wave (distStart)</span>
+            <span class="leg-item"><span class="swatch" style="background:#fecaca;border-color:#dc2626"></span>End Wave (distEnd)</span>
+            <span class="leg-item"><span class="swatch" style="background:#fef08a;border-color:#ca8a04"></span>Meet (6,5)</span>
+            <span class="leg-item"><span class="swatch" style="background:#fff;box-shadow:inset 0 0 0 2px #2563eb"></span>In qStart</span>
+            <span class="leg-item"><span class="swatch" style="background:#fff;box-shadow:inset 0 0 0 2px #dc2626"></span>In qEnd</span>
+          </div>
         </div>
-        <div class="ctrl-group">
-          <button class="btn small primary" id="bar-mode-single" type="button">Single-Pass Scale</button>
-          <button class="btn small" id="bar-mode-total" type="button">Cumulative Total Dequeues</button>
-        </div>
-      </div>
-      <div class="svg-wrap" id="cmp-bar-wrap"></div>
-    </div>
 
-    <div class="charts-two">
-      <div class="card">
-        <h2>Search Progress: Dequeues vs. Discovered Cells</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">Shows how early Bidirectional BFS intersects and stops compared to single-source BFS</p>
-        <div class="svg-wrap" id="cmp-line-wrap"></div>
-      </div>
-      <div class="card">
-        <h2>Dynamic Flood Fill Trajectory &amp; Re-flood Events</h2>
-        <p style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">Line tracks estimated distance to goal; orange dots mark steps where new walls triggered a re-flood</p>
-        <div class="svg-wrap" id="cmp-ff-wrap"></div>
+        <div>
+          <div class="msg-bar" id="p2-msg">Initializing: Enqueue start (0,0) into qStart &amp; end (12,12) into qEnd</div>
+          <div class="stat-row">
+            <div class="stat-box"><div class="val" id="p2-st-layer">0</div><div class="lbl">Expanded Layers</div></div>
+            <div class="stat-box"><div class="val" id="p2-st-deq">0</div><div class="lbl">Total Dequeues</div></div>
+            <div class="stat-box"><div class="val" id="p2-st-deqs">0 / 0</div><div class="lbl">qS / qE Deq.</div></div>
+            <div class="stat-box"><div class="val" id="p2-st-uniq">2</div><div class="lbl">Unique Discovered</div></div>
+            <div class="stat-box"><div class="val" id="p2-st-ans">-</div><div class="lbl">Shortest Steps</div></div>
+          </div>
+          <div class="queue-strip">
+            <div class="queue-title">
+              <span>Start Queue <code>qStart</code> (first → last)</span>
+              <span id="p2-qs-count">1 item</span>
+            </div>
+            <div class="q-pills" id="p2-qs-pills"></div>
+          </div>
+          <div class="queue-strip">
+            <div class="queue-title">
+              <span>End Queue <code>qEnd</code> (first → last)</span>
+              <span id="p2-qe-count">1 item</span>
+            </div>
+            <div class="q-pills" id="p2-qe-pills"></div>
+          </div>
+          <div class="note-box">
+            <h3>Why Smaller-Frontier Expansion Works</h3>
+            <p>
+              <code>double_source_bfs.c</code> adds a <code>size</code> counter to <code>queue</code> and always expands whichever frontier has fewer nodes (<code>qStart.size &lt;= qEnd.size</code>) inside <code>expandLayer()</code>.
+              Direction order: <code>dr = {-1, 1, 0, 0}</code>, <code>dc = {0, 0, -1, 1}</code> (<strong>Up → Down → Left → Right</strong>).
+              At Layer 24, the two waves collide at <strong>(6, 5)</strong> (<code>distStart = 11</code>, <code>distEnd = 13</code> → <strong>24 steps</strong>), cutting dequeues from <strong>74 → 59 (-20.3%)</strong> and explored cells from <strong>75 → 65 (-13.3%)</strong>.
+            </p>
+          </div>
+          <div class="note-box" style="margin-top:10px;">
+            <h3>Code Output</h3>
+            <pre style="font-family:ui-monospace,monospace;font-size:0.82rem;background:#0f172a;color:#86efac;padding:9px 12px;border-radius:7px;margin-top:4px;">Minimum Number of Steps: 24
+Meet at: (6, 5) (from start: 11, from end: 13)</pre>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Algorithm Specifications &amp; Benchmark Comparison</h2>
-      <div style="overflow-x:auto;">
-        <table id="cmp-table"></table>
+      <div class="code-toolbar">
+        <h2 style="margin:0;"><span>Original C Source Code (Verbatim)</span><span class="badge">double_source_bfs.c</span></h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="code-meta" id="p2-code-meta">Lines: - · Dual-Source · Meet at (6,5)</span>
+          <button class="btn" id="p2-copy">Copy Source</button>
+          <button class="btn btn-primary" id="p2-download">Download File</button>
+        </div>
       </div>
+      <div class="code-box" id="p2-code"></div>
+      <h2 style="margin-top:16px;font-size:0.95rem;">Key Changes Added vs. Basic BFS (<code>bfs_6.c</code>)</h2>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>Change</th><th>Implementation in <code>double_source_bfs.c</code></th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>queue.size</code> field</td><td>Incremented in <code>inqueue()</code>, decremented in <code>outqueue()</code></td><td>Compare frontier sizes in O(1) to expand the smaller queue</td></tr>
+          <tr><td><code>expandLayer()</code></td><td>Loops exactly <code>levelSize = q-&gt;size</code> times per turn</td><td>Process one full BFS layer and detect collision via <code>distOther[nr][nc] != -1</code></td></tr>
+          <tr><td>Dual distance grids</td><td><code>distStart[R][C]</code> &amp; <code>distEnd[R][C]</code></td><td>Track distances independently from <code>(0,0)</code> and <code>(12,12)</code>; sum gives total steps</td></tr>
+          <tr><td>Direction order</td><td><code>dr = {-1, 1, 0, 0}, dc = {0, 0, -1, 1}</code></td><td>Explores Up, Down, Left, Right (differs from <code>bfs_6.c</code>'s Down, Up, Right, Left)</td></tr>
+          <tr><td>Edge guard</td><td>Checks <code>start.r == end.r &amp;&amp; start.c == end.c</code> upfront</td><td>Immediately prints <code>0</code> steps if start and end coincide</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <!-- ==================== PAGE 4: C + Python Integration Flowchart & Notes (Kept in Traditional Chinese) ==================== -->
-  <section class="panel" id="panel-p4">
+  <!-- ==================== PAGE 3: DYNAMIC FLOOD FILL ==================== -->
+  <section id="p3" class="page">
     <div class="card">
-      <h2>C 與 Python 整合流程圖</h2>
-      <p style="font-size:0.86rem;color:var(--muted);margin-bottom:14px;">
-        概覽本專題如何將 C 語言演算法核心與 Python 視覺化／網頁展示串接在一起。
-      </p>
-      <div class="svg-wrap">
-        <svg viewBox="0 0 920 170" width="100%" style="max-width:920px;display:block;margin:6px auto;">
-          <defs>
-            <marker id="flow-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
-            </marker>
-          </defs>
+      <h2>
+        <span>Dynamic Flood Fill — Maze, <code>knownMaze[][]</code> &amp; <code>dist[][]</code> Matrices + Re-flood Wave</span>
+        <span class="badge badge-teal">floodfill_7.c · Exact Logic Replication</span>
+      </h2>
+      <div class="controls">
+        <button class="btn btn-teal" id="p3-play">Play</button>
+        <button class="btn" id="p3-prev">Prev</button>
+        <button class="btn" id="p3-next">Next</button>
+        <button class="btn" id="p3-end">Jump to End</button>
+        <button class="btn" id="p3-reset">Reset</button>
+        <button class="btn" id="p3-replay-wave" title="Replay the BFS flood wave from (12,12) at the current step">Replay Wave</button>
+        <div class="slider-wrap">
+          <span style="font-size:0.8rem;font-weight:700;white-space:nowrap;" id="p3-step-lbl">Step 0 / 24</span>
+          <input type="range" id="p3-slider" min="0" max="24" value="0">
+        </div>
+        <select id="p3-speed" aria-label="Step Playback Speed">
+          <option value="520">Step: Slow</option>
+          <option value="220" selected>Step: Medium</option>
+          <option value="95">Step: Fast</option>
+          <option value="35">Step: Ultra</option>
+        </select>
+        <select id="p3-wave-spd" aria-label="Re-flood Wave Animation Speed">
+          <option value="0">Wave: Off</option>
+          <option value="4">Wave: Turbo (4ms/layer)</option>
+          <option value="8" selected>Wave: Fast (8ms/layer)</option>
+          <option value="20">Wave: Medium (20ms/layer)</option>
+          <option value="42">Wave: Slow (42ms/layer)</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="p3-show-path" checked> Path Line</label>
+        <label class="chk"><input type="checkbox" id="p3-show-hidden" checked> Undiscovered Walls</label>
+      </div>
 
-          <!-- Step 1 -->
-          <rect x="16" y="34" width="190" height="102" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="2.2"/>
-          <text x="111" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#1e3a8a">STEP 1</text>
-          <text x="111" y="88" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">撰寫 C 演算法</text>
-          <text x="111" y="112" text-anchor="middle" font-size="11.5" fill="#334155">bfs_5.c / floodfill_6.c / bfs++.c</text>
+      <div class="ff-status-bar" id="p3-status-bar">
+        <div id="p3-msg">Init: assume knownMaze = all 0s → initial floodFill() from (12,12) (169 dequeues)</div>
+        <div class="ff-wave-meter">
+          <span id="p3-wave-lbl">Wave: ready</span>
+          <div class="wave-track"><div class="wave-fill" id="p3-wave-fill"></div></div>
+        </div>
+      </div>
 
-          <line x1="206" y1="85" x2="246" y2="85" stroke="#64748b" stroke-width="2.4" marker-end="url(#flow-arr)"/>
+      <div class="ff-hover-bar" id="p3-hover-bar">
+        <span>Hover any cell on the Maze, <b>knownMaze[][]</b>, or <b>dist[][]</b> to inspect synchronized values across all 3 views.</span>
+        <span id="p3-hover-detail"></span>
+      </div>
 
-          <!-- Step 2 -->
-          <rect x="252" y="34" width="180" height="102" rx="14" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2.2"/>
-          <text x="342" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#312e81">STEP 2</text>
-          <text x="342" y="88" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">gcc 編譯與執行</text>
-          <text x="342" y="112" text-anchor="middle" font-size="11.5" fill="#334155">輸出步數、距離矩陣與紀錄</text>
+      <div class="ff-visual-grid">
+        <!-- Panel 1: Visual Maze -->
+        <div class="panel-box">
+          <div class="panel-box-head">
+            <h3>1. Robot Maze View</h3>
+            <span id="p3-maze-sub">cur = (0,0)</span>
+          </div>
+          <div class="board-wrap-compact">
+            <div class="maze-grid" id="p3-grid"></div>
+            <svg class="path-svg" id="p3-svg" viewBox="0 0 130 130"></svg>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#16a34a"></span>Robot (@)</span>
+            <span class="leg-item"><span class="swatch" style="background:#dc2626"></span>New Wall (!)</span>
+            <span class="leg-item"><span class="swatch" style="background:#1e293b"></span>Known Wall</span>
+            <span class="leg-item"><span class="swatch" style="background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 3px,#cbd5e1 3px,#cbd5e1 6px)"></span>Unknown Wall</span>
+            <span class="leg-item"><span class="swatch" style="background:#22d3ee"></span>Wave Front</span>
+          </div>
+        </div>
 
-          <line x1="432" y1="85" x2="472" y2="85" stroke="#64748b" stroke-width="2.4" marker-end="url(#flow-arr)"/>
+        <!-- Panel 2: knownMaze[13][13] Matrix -->
+        <div class="panel-box">
+          <div class="panel-box-head">
+            <h3>2. knownMaze[13][13]</h3>
+            <span id="p3-known-sub">0 known walls · 94 in realMaze</span>
+          </div>
+          <div class="mat-wrap">
+            <div class="mat-grid" id="p3-known-mat"></div>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#f8fafc"></span>0 = Open</span>
+            <span class="leg-item"><span class="swatch" style="background:#1e293b"></span>1 = Known Wall</span>
+            <span class="leg-item"><span class="swatch" style="background:#dc2626"></span>1 = Newly Sensed</span>
+            <span class="leg-item"><span class="swatch" style="background:repeating-linear-gradient(45deg,#f8fafc,#f8fafc 3px,#e2e8f0 3px,#e2e8f0 6px)"></span>0 (Hidden 1)</span>
+            <span class="leg-item"><span class="swatch" style="background:#dcfce7;border-color:#16a34a"></span>Robot</span>
+          </div>
+        </div>
 
-          <!-- Step 3 -->
-          <rect x="478" y="34" width="194" height="102" rx="14" fill="#ccfbf1" stroke="#0d9488" stroke-width="2.2"/>
-          <text x="575" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#115e59">STEP 3</text>
-          <text x="575" y="88" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">Python 解析與繪圖</text>
-          <text x="575" y="112" text-anchor="middle" font-size="11.5" fill="#334155">讀取輸出並產生圖表／資料</text>
+        <!-- Panel 3: dist[13][13] Matrix -->
+        <div class="panel-box">
+          <div class="panel-box-head">
+            <h3>3. dist[13][13]</h3>
+            <span id="p3-dist-sub">Flooded from (12,12) · maxD = 24</span>
+          </div>
+          <div class="mat-wrap">
+            <div class="mat-grid" id="p3-dist-mat"></div>
+          </div>
+          <div class="legend">
+            <span class="leg-item"><span class="swatch" style="background:#99f6e4"></span>0–24 = Steps to E</span>
+            <span class="leg-item"><span class="swatch" style="background:#1e293b"></span>-1 = Wall (#)</span>
+            <span class="leg-item"><span class="swatch" style="background:#dc2626"></span>-1 = Just Walled</span>
+            <span class="leg-item"><span class="swatch" style="background:#06b6d4"></span>Wave Front</span>
+            <span class="leg-item"><span class="swatch" style="background:#e2e8f0"></span>Reset (-1)</span>
+          </div>
+        </div>
+      </div>
 
-          <line x1="672" y1="85" x2="712" y2="85" stroke="#64748b" stroke-width="2.4" marker-end="url(#flow-arr)"/>
+      <div class="stat-row">
+        <div class="stat-box"><div class="val" id="p3-st-step">0</div><div class="lbl">Steps Taken</div></div>
+        <div class="stat-box"><div class="val" id="p3-st-reflood">0</div><div class="lbl">Re-flood Count</div></div>
+        <div class="stat-box"><div class="val" id="p3-st-walls">0 / 94</div><div class="lbl">Known Walls</div></div>
+        <div class="stat-box"><div class="val" id="p3-st-pos">(0,0)</div><div class="lbl">Current Pos</div></div>
+        <div class="stat-box"><div class="val" id="p3-st-dcur">24</div><div class="lbl">dist[cur]</div></div>
+        <div class="stat-box"><div class="val" id="p3-st-deq">169</div><div class="lbl">Cumul. Dequeues</div></div>
+      </div>
 
-          <!-- Step 4 -->
-          <rect x="718" y="34" width="186" height="102" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.2"/>
-          <text x="811" y="64" text-anchor="middle" font-size="12" font-weight="800" fill="#14532d">STEP 4</text>
-          <text x="811" y="88" text-anchor="middle" font-size="15" font-weight="800" fill="#0f172a">網頁互動展示</text>
-          <text x="811" y="112" text-anchor="middle" font-size="11.5" fill="#334155">index.html / GitHub Pages</text>
-        </svg>
+      <div class="queue-strip">
+        <div class="queue-title">
+          <span>Quick Jump to Flood / Re-flood Events (click any chip to jump &amp; watch the fast wave)</span>
+          <span>1 init + 18 re-floods = 3,040 dequeues</span>
+        </div>
+        <div class="reflood-chips" id="p3-rf-chips"></div>
+      </div>
+
+      <div class="note-box">
+        <h3>Why Re-flood Runs Fast Here (and What Changed Inside <code>dist[][]</code>)</h3>
+        <p>
+          In <code>floodfill_7.c</code>, the robot starts with <code>knownMaze = {0}</code> (assuming no walls exist) and calls <code>floodFill()</code> from <code>(12,12)</code>.
+          Each time <code>senseWalls()</code> detects an adjacent wall in <code>realMaze</code>, it sets <code>knownMaze[nr][nc] = 1</code> and calls <code>floodFill()</code> again —
+          resetting every entry of <code>dist[][]</code> to <code>-1</code> and rippling outward from <code>(12,12)</code>.
+          Because this maze's outer border is completely open, all <strong>18</strong> discovered walls sit 1 cell inward off the perimeter: each re-flood turns that single wall cell from its previous distance to <code>-1</code> (highlighted in crimson), while outer-edge distances remain unchanged — yet the algorithm still re-processes <strong>151–168</strong> cells per re-flood (3,040 total dequeues).
+          Tip: the <strong>Wave</strong> selector defaults to <strong>Fast (8ms/layer, ~0.2s per wave)</strong> so consecutive re-floods stay brisk; switch to <strong>Slow</strong> or click <strong>Replay Wave</strong> anytime to study a single ripple closely.
+        </p>
       </div>
     </div>
 
     <div class="card">
-      <h2>專題補充與報告講解重點</h2>
+      <div class="code-toolbar">
+        <h2 style="margin:0;"><span>Original C Source Code (Verbatim)</span><span class="badge badge-teal">floodfill_7.c</span></h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="code-meta" id="p3-code-meta">Lines: - · Dynamic Re-flood · 18 Re-floods</span>
+          <button class="btn" id="p3-copy">Copy Source</button>
+          <button class="btn btn-primary" id="p3-download">Download File</button>
+        </div>
+      </div>
+      <div class="code-box" id="p3-code"></div>
+      <h2 style="margin-top:16px;font-size:0.95rem;">Key Functions Added vs. Basic BFS (<code>bfs_6.c</code>)</h2>
+      <table class="cmp-table">
+        <thead>
+          <tr><th>Function / Data</th><th>Implementation in <code>floodfill_7.c</code></th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>realMaze</code> vs. <code>knownMaze</code></td><td><code>knownMaze[R][C] = {0}</code> initialized blank</td><td>Separates true obstacles from the robot's current discovered map</td></tr>
+          <tr><td><code>floodFill()</code></td><td>BFS starting at <code>end = {12,12}</code> on <code>knownMaze</code></td><td>Resets <code>dist</code> to <code>-1</code> and computes shortest distance to goal for every reachable cell</td></tr>
+          <tr><td><code>senseWalls()</code></td><td>Checks 4 orthogonal neighbors of <code>cur</code> in <code>realMaze</code></td><td>Copies newly found walls into <code>knownMaze</code>; returns <code>true</code> to trigger a re-flood</td></tr>
+          <tr><td><code>printDistMap()</code></td><td>Prints <code>@</code> (cur), <code>#</code> (known wall), <code>.</code> (-1), or <code>dist</code></td><td>Prints the final ASCII distance field (matches the <code>dist[13][13]</code> matrix above)</td></tr>
+          <tr><td>Descent move loop</td><td>Picks first neighbor with <code>dist[nr][nc] == dist[cur] - 1</code></td><td>Walks downhill along the distance gradient; note <code>delqueue()</code> is omitted in this version</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 4: COMPARISON CHARTS ==================== -->
+  <section id="p4" class="page">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-lbl">Path Length (All 3 Algorithms)</div>
+        <div class="k-val" style="color:var(--primary)">24 steps</div>
+        <div class="k-sub">All guarantee an optimal shortest path</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Double Source BFS Dequeue Savings</div>
+        <div class="k-val" style="color:var(--start)">-20.3%</div>
+        <div class="k-sub">Basic BFS 74 → Double Source 59 (met at 6,5)</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Double Source BFS Exploration Savings</div>
+        <div class="k-val" style="color:var(--secondary)">-13.3%</div>
+        <div class="k-sub">75 discovered cells → 65 unique cells</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">Dynamic FF Re-floods</div>
+        <div class="k-val" style="color:var(--accent)">18 times</div>
+        <div class="k-sub">3,040 total dequeues · 18/94 walls found</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Algorithm Work Comparison (Single-Pass Scale vs. Cumulative Total Dequeues)</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-primary" id="chart-mode-single">Single-Pass Scale</button>
+          <button class="btn" id="chart-mode-cum">Cumulative Total Dequeues</button>
+        </div>
+      </h2>
+      <svg id="chart-bar" class="svg-chart" viewBox="0 0 920 300"></svg>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <h2><span>Search Progress: Dequeues vs. Discovered Cells</span><span class="badge">Basic vs. Double Source</span></h2>
+        <svg id="chart-line" class="svg-chart" viewBox="0 0 460 280"></svg>
+        <p style="font-size:0.79rem;color:var(--muted);margin-top:8px;">
+          Double Source BFS expands symmetrically from both ends by picking the smaller queue each layer, reducing the search frontier area before the two waves meet at <code>(6,5)</code>.
+        </p>
+      </div>
+      <div class="card">
+        <h2><span>Dynamic Flood Fill Trajectory &amp; Re-flood Events</span><span class="badge badge-teal">floodfill_7.c</span></h2>
+        <svg id="chart-ff" class="svg-chart" viewBox="0 0 460 280"></svg>
+        <p style="font-size:0.79rem;color:var(--muted);margin-top:8px;">
+          Orange dots mark each of the 18 steps where a new wall triggered <code>floodFill()</code>. Known walls climb monotonically to 18 (out of 94 total walls), while remaining distance decreases linearly to 0.
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span>Three Implementations: Specification &amp; Benchmark Table</span><span class="badge badge-orange">Verified via gcc</span></h2>
+      <table class="cmp-table">
+        <thead>
+          <tr>
+            <th>Metric / Feature</th>
+            <th>Basic BFS (<code>bfs_6.c</code>)</th>
+            <th>Double Source BFS (<code>double_source_bfs.c</code>)</th>
+            <th>Dynamic Flood Fill (<code>floodfill_7.c</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Map Assumption</td><td>Known 13×13 maze</td><td>Known 13×13 maze</td><td>Unknown maze (<code>knownMaze</code> initialized to 0)</td></tr>
+          <tr><td>Search Origin</td><td>Single-source: Start (0,0)</td><td>Dual-source: (0,0) &amp; (12,12)</td><td>Single-source: End (12,12) repeated</td></tr>
+          <tr><td>Direction Order (dr, dc)</td><td>Down, Up, Right, Left</td><td>Up, Down, Left, Right</td><td>Down, Up, Right, Left</td></tr>
+          <tr><td>Queue Design</td><td>Linked-list (no size field)</td><td>Linked-list + <code>size</code> counter</td><td>Linked-list (no size field)</td></tr>
+          <tr><td>Memory Cleanup (<code>delqueue</code>)</td><td>Yes</td><td>Yes</td><td>Not called inside <code>floodFill()</code></td></tr>
+          <tr><td>Guard Checks in <code>main()</code></td><td>None (assumes valid open path)</td><td>Checks <code>start == end</code>; omits wall check</td><td>Assumes reachable goal &amp; valid neighbor</td></tr>
+          <tr><td>Total Dequeues (This Maze)</td><td><strong>74</strong></td><td><strong>59</strong> (qS: 29 + qE: 30)</td><td><strong>3,040</strong> (1 init 169 + 18 re-floods)</td></tr>
+          <tr><td>Explored Cells (Unique)</td><td>75 / 75 open cells</td><td>65 / 75 open cells</td><td>All 169 → 151 known-open cells per flood</td></tr>
+          <tr><td>Output Path Length</td><td>24 steps</td><td>24 steps (meet at 6,5)</td><td>24 steps (18/94 walls discovered)</td></tr>
+          <tr><td>Best Suited For</td><td>Simple static maps &amp; demos</td><td>Large static maps needing faster lookup</td><td>Unknown mazes / Micromouse robots</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 5: INTEGRATION FLOW (CHINESE KEPT) ==================== -->
+  <section id="p5" class="page">
+    <div class="card">
+      <h2><span>C 與 Python 整合概念流程圖</span><span class="badge badge-teal">架構說明</span></h2>
+      <svg viewBox="0 0 980 280" class="svg-chart" style="background:#ffffff;">
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#475569" />
+          </marker>
+        </defs>
+        <!-- Step 1 -->
+        <rect x="20" y="75" width="165" height="100" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="102" y="102" text-anchor="middle" font-size="13.5" font-weight="800" fill="#1e3a8a">1. C 演算法核心</text>
+        <text x="102" y="121" text-anchor="middle" font-size="10.8" fill="#1e40af">bfs_6.c · floodfill_7.c</text>
+        <text x="102" y="137" text-anchor="middle" font-size="10.8" fill="#1e40af">double_source_bfs.c</text>
+        <text x="102" y="159" text-anchor="middle" font-size="11" fill="#475569">gcc 編譯 → .exe</text>
+
+        <line x1="185" y1="125" x2="225" y2="125" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+        <!-- Step 2 -->
+        <rect x="230" y="75" width="165" height="100" rx="12" fill="#ccfbf1" stroke="#0f766e" stroke-width="2"/>
+        <text x="312" y="106" text-anchor="middle" font-size="14" font-weight="800" fill="#115e59">2. 結構化日誌輸出</text>
+        <text x="312" y="129" text-anchor="middle" font-size="12" fill="#0f766e">stdout / JSON / CSV</text>
+        <text x="312" y="149" text-anchor="middle" font-size="11" fill="#475569">每步出隊、knownMaze、</text>
+        <text x="312" y="165" text-anchor="middle" font-size="11" fill="#475569">dist[][] 與 Re-flood 紀錄</text>
+
+        <line x1="395" y1="125" x2="435" y2="125" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+        <!-- Step 3 -->
+        <rect x="440" y="75" width="165" height="100" rx="12" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+        <text x="522" y="106" text-anchor="middle" font-size="14" font-weight="800" fill="#9a3412">3. Python 資料橋接</text>
+        <text x="522" y="129" text-anchor="middle" font-size="12" fill="#c2410c">subprocess / Flask</text>
+        <text x="522" y="149" text-anchor="middle" font-size="11" fill="#475569">呼叫執行檔並解析數據</text>
+        <text x="522" y="165" text-anchor="middle" font-size="11" fill="#475569">整理成網頁 JSON 格式</text>
+
+        <line x1="605" y1="125" x2="645" y2="125" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+        <!-- Step 4 -->
+        <rect x="650" y="75" width="150" height="100" rx="12" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/>
+        <text x="725" y="106" text-anchor="middle" font-size="14" font-weight="800" fill="#5b21b6">4. 網頁資料視覺化</text>
+        <text x="725" y="129" text-anchor="middle" font-size="12" fill="#6d28d9">HTML / CSS / JS</text>
+        <text x="725" y="149" text-anchor="middle" font-size="11" fill="#475569">迷宮、雙矩陣動畫</text>
+        <text x="725" y="165" text-anchor="middle" font-size="11" fill="#475569">與統計對照圖表</text>
+
+        <line x1="800" y1="125" x2="835" y2="125" stroke="#475569" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+        <!-- Step 5 -->
+        <rect x="840" y="75" width="120" height="100" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="900" y="106" text-anchor="middle" font-size="14" font-weight="800" fill="#166534">5. 簡報展示</text>
+        <text x="900" y="129" text-anchor="middle" font-size="11.5" fill="#15803d">GitHub Pages</text>
+        <text x="900" y="149" text-anchor="middle" font-size="11" fill="#475569">單一 index.html</text>
+        <text x="900" y="165" text-anchor="middle" font-size="11" fill="#475569">免伺服器直接開</text>
+
+        <!-- Bottom note -->
+        <rect x="20" y="205" width="940" height="52" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+        <text x="490" y="227" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">
+          目前此展示版採「純前端內建模式」：所有演算法規則已用 JavaScript 1:1 對應 C 語言原始碼重現，且完整嵌回三個最新上傳的 .c 檔
+        </text>
+        <text x="490" y="246" text-anchor="middle" font-size="11.5" fill="#64748b">
+          優點：雙擊 index.html 或上傳至 GitHub Pages 即可互動播放、展示雙矩陣與灌水波動畫，不受瀏覽器安全限制或後端環境影響
+        </text>
+      </svg>
+
       <div class="notes-grid">
-        <div class="note-card">
+        <div class="note-box">
           <h3>為什麼 Flood Fill 就是 BFS？</h3>
-          <p>兩者都使用相同的 Linked-List FIFO 佇列（<code>iniqueue / isempty / inqueue / outqueue</code>）與四方向陣列 <code>dr / dc</code> 逐層向外擴散。基礎 BFS 找到終點立刻 <code>break</code>；Flood Fill 則是跑完整個連通區域，替每一格建立到目標點的最短距離場。</p>
+          <p>
+            兩者的資料結構與擴張順序完全相同：都是用 <strong>FIFO 佇列（Queue）</strong> 從起點往四個相鄰方向一層一層擴散，並用 <code>dist[][]</code> 記錄步數。差別主要在於「用途」——基本 BFS 從起點搜到終點就停止並輸出最短步數；靜態 Flood Fill 會把整個連通區域全部「灌滿」距離值。
+          </p>
         </div>
-        <div class="note-card">
+        <div class="note-box">
           <h3>推廣一：動態 Flood Fill（未知地圖）</h3>
-          <p>在不知道完整迷宮的情況下，先假設全圖皆可通行（<code>knownMaze = {0}</code>），並從終點反向建距離場。每移動一步先呼叫 <code>senseWalls()</code> 感測周圍四格；一旦發現新牆，就重跑 <code>floodFill()</code> 修正方向。雖然確保在未知環境仍能避開死路，但反覆重算會讓總出隊次數明顯增加（本圖共觸發 18 次 Re-flood，累計出隊 3,040 次）。</p>
+          <p>
+            <code>floodfill_7.c</code> 將地圖拆成真實迷宮與機器人已知地圖（<code>knownMaze</code>，初始全為 0）。每次移動前呼叫 <code>senseWalls()</code> 偵測四周，若發現新牆便重新呼叫 <code>floodFill()</code> 從終點 <code>(12,12)</code> 灌水更新 <code>dist</code>。本迷宮共偵測到 18 面牆、觸發 18 次重新灌水（累計 3,040 次出隊），第 3 頁已同步顯示 <code>knownMaze</code>、<code>dist</code> 矩陣與快速灌水波動畫。
+          </p>
         </div>
-        <div class="note-card">
-          <h3>推廣二：雙源 BFS（加速搜尋）</h3>
-          <p>把原本單一由起點擴散的波前，改成起點 <code>qStart</code> 與終點 <code>qEnd</code> 同時按層推進，並在每層挑選較小的佇列擴展（<code>expandLayer</code>）。在大型開放空間中，搜尋半徑由 <code>d</code> 折半為 <code>d/2</code>，理論擴散面積可從指數級 <code>O(b^d)</code> 壓縮為 <code>O(b^(d/2))</code>；在這張 13×13 窄道迷宮上，出隊次數也從 74 次降為 59 次。</p>
+        <div class="note-box">
+          <h3>推廣二：Double Source BFS（雙源 BFS，加速搜尋）</h3>
+          <p>
+            在已知地圖的靜態搜尋下，<code>double_source_bfs.c</code> 從起點與終點各開一條佇列（<code>qStart</code>、<code>qEnd</code>），每次透過 <code>expandLayer()</code> 選擇節點數較少的一側向外擴張一層。本迷宮兩波在 <code>(6,5)</code> 會合，出隊數從 74 降至 59（省 20.3%），探索格數從 75 降至 65（省 13.3%）。
+          </p>
         </div>
-        <div class="note-card">
+        <div class="note-box">
           <h3>關於 C 與 Python 的分工補充</h3>
-          <ul>
-            <li><strong>C 語言：</strong>負責實際資料結構實作（鏈結串列佇列、動態記憶體配置）與演算法邏輯驗證。</li>
-            <li><strong>Python（如 <code>matplotlib</code>）：</strong>適合以 <code>subprocess</code> 呼叫編譯後的執行檔、讀取結構化輸出（如 JSON 或純文字），快速批次產出靜態圖表供書面報告插圖使用。</li>
-            <li><strong>此網頁版：</strong>將三支演算法的模擬邏輯直接內建於瀏覽器中，不依賴外部 <code>data.js</code> 也能離線開啟與分享互動展示。</li>
-          </ul>
+          <p>
+            若想在 VS Code 用 Python（例如 Flask + <code>subprocess</code>）實際呼叫編譯後的 C 執行檔，只需在 C 程式加入印出每步座標與矩陣的程式碼，再由 Python 轉給前端顯示；若是要繳交簡報或部署至 GitHub Pages，使用現在這份獨立的 <code>index.html</code> 即可直接瀏覽與互動操作。
+          </p>
         </div>
       </div>
     </div>
   </section>
+</main>
 
-  <footer>Maze Pathfinding Project · Basic BFS → Dynamic Flood Fill &amp; Bidirectional BFS · Offline-Ready &amp; GitHub Pages Compatible</footer>
-</div>
+<footer>
+  Maze Pathfinding Interactive Demo · Standalone single-file HTML (No external dependencies) · Latest sources: bfs_6.c · double_source_bfs.c · floodfill_7.c
+</footer>
+<div class="toast" id="toast">Copied</div>
 
 <script>
-(function () {
-  const $ = (id) => document.getElementById(id);
+const R = 13, C = 13;
+const START = [0, 0], END = [12, 12];
+const MAZE = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0],
+  [0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0],
+  [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0],
+  [0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+  [0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+  [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
+  [0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0],
+  [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+  [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0],
+  [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+];
+const TOTAL_REAL_WALLS = MAZE.reduce((s, r) => s + r.reduce((a, b) => a + b, 0), 0);
 
-  // ==================== Maze Data (13x13 shared by bfs_5.c, floodfill_6.c, bfs++.c) ====================
-  const R = 13, C = 13;
-  const MAZE = [
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0],
-    [0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
-    [0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1],
-    [0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0],
-    [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
-    [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0],
-    [0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-  ];
-  // bfs_5.c & floodfill_6.c: Down, Up, Right, Left
-  const DR = [1, -1, 0, 0];
-  const DC = [0, 0, 1, -1];
-  // bfs++.c: Up, Down, Left, Right
-  const DR_BI = [-1, 1, 0, 0];
-  const DC_BI = [0, 0, -1, 1];
-  const START = [0, 0];
-  const END = [12, 12];
-  const TOTAL_WALLS = MAZE.flat().filter((v) => v === 1).length;
-  const TOTAL_OPEN = R * C - TOTAL_WALLS;
-
-  // ==================== Full Source Code ====================
-  const RAW_BFS = String.raw`#include<stdio.h>
+const BFS_SRC = `#include<stdio.h>
 #include<stdbool.h>
 #include<stdlib.h>
 #define R 13
@@ -759,8 +1090,10 @@ int main(void){
     
     inqueue(&q, start);
     dist[start.r][start.c] = 0;
-        const int dr[4] = { 1,-1, 0, 0};
-        const int dc[4] = { 0, 0, 1,-1};
+
+    const int dr[4] = { 1,-1, 0, 0};
+    const int dc[4] = { 0, 0, 1,-1};
+    
     while (!isempty(&q)){
         point cur = outqueue(&q);
         if (cur.r == end.r && cur.c == end.c){
@@ -776,202 +1109,11 @@ int main(void){
         }
     }
     delqueue(&q);
-    printf("Minimum Number of Steps: %d\n", dist[end.r][end.c]);
+    printf("Minimum Number of Steps: %d\\n", dist[end.r][end.c]);
     return 0;
 }`;
 
-  const RAW_FLOODFILL = String.raw`#include<stdio.h>
-#include<stdbool.h>
-#include<stdlib.h>
-#define R 13
-#define C 13
-
-typedef struct {
-    int r,c;
-}point;
-
-typedef struct node{
-    point item;
-    struct node*next;
-}node;
-
-typedef struct{
-    node* first;
-    node* last;
-}queue;
-
-void iniqueue(queue* q){
-    q->first=NULL;
-    q->last=NULL;
-}
-
-bool isempty(queue* q){
-    return q->first == NULL;
-}
-
-void inqueue(queue* q,point p){
-    node* newnode=(node*)malloc(sizeof(node));
-    newnode->item=p;
-    newnode->next=NULL;
-    if(q->last==NULL){
-        q->first=newnode;
-        q->last=newnode;
-    }else{
-        q->last->next=newnode;
-        q->last=newnode;
-    }
-}
-
-point outqueue(queue* q){
-    node* delnode=q->first;
-    point p=q->first->item;
-    q->first=q->first->next;
-    if(q->first==NULL)
-        q->last=NULL;
-    free(delnode);
-    return p;
-}
-
-const int dr[4] = { 1,-1, 0, 0};
-const int dc[4] = { 0, 0, 1,-1};
-
-
-void floodFill(int knownMaze[R][C], int dist[R][C], point end) {
-    for (int i = 0; i < R; i++) {
-        for (int j = 0; j < C; j++) {
-            dist[i][j] = -1;
-        }
-    }
-
-    if (knownMaze[end.r][end.c] == 1) {
-        return;
-    }
-
-    queue q;
-    iniqueue(&q);
-
-    dist[end.r][end.c] = 0;
-    inqueue(&q, end);
-
-    while (!isempty(&q)) {
-        point cur = outqueue(&q);
-        for (int d = 0; d < 4; d++) {
-            int nr = cur.r + dr[d];
-            int nc = cur.c + dc[d];
-            if (nr >= 0 && nr < R && nc >= 0 && nc < C &&
-                knownMaze[nr][nc] == 0 && dist[nr][nc] == -1) {
-                dist[nr][nc] = dist[cur.r][cur.c] + 1;
-                inqueue(&q, (point){nr, nc});
-            }
-        }
-    }
-}
-
-bool senseWalls(int realMaze[R][C], int knownMaze[R][C], point cur) {
-    bool foundNewWall = false;
-    for (int d = 0; d < 4; d++) {
-        int nr = cur.r + dr[d];
-        int nc = cur.c + dc[d];
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
-            if (realMaze[nr][nc] == 1 && knownMaze[nr][nc] == 0) {
-                knownMaze[nr][nc] = 1;
-                foundNewWall = true;
-            }
-        }
-    }
-    return foundNewWall;
-}
-
-void printDistMap(int knownMaze[R][C], int dist[R][C], point cur) {
-    for (int i = 0; i < R; i++) {
-        for (int j = 0; j < C; j++) {
-            if (i == cur.r && j == cur.c) {
-                printf("  @");
-            } else if (knownMaze[i][j] == 1) {
-                printf("  #");
-            } else if (dist[i][j] == -1) {
-                printf("  .");
-            } else {
-                printf("%3d", dist[i][j]);
-            }
-        }
-        printf("\n");
-    }
-}
-
-int main(void) {
-    int realMaze[R][C] = {
-        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-        {0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0},
-        {0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0},
-        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0},
-        {0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0},
-        {0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1},
-        {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1},
-        {0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1},
-        {0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0},
-        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0},
-        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0},
-        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0},
-        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
-    };
-
-    int knownMaze[R][C] = {0};
-    int dist[R][C];
-
-    point start = {0, 0};
-    point end   = {12, 12};
-    point cur   = start;
-
-    int steps = 0;
-    int refloodCount = 0;
-
-    floodFill(knownMaze, dist, end);
-    printf("Start: (%d,%d)\n", cur.r, cur.c);
-
-    while (cur.r != end.r || cur.c != end.c) {
-        if (senseWalls(realMaze, knownMaze, cur)) {
-            floodFill(knownMaze, dist, end);
-            refloodCount++;
-        }
-
-        if (dist[cur.r][cur.c] == -1) {
-            printf("No path found! Trapped at (%d,%d)\n", cur.r, cur.c);
-            return 0;
-        }
-
-        bool moved = false;
-        for (int d = 0; d < 4; d++) {
-            int nr = cur.r + dr[d];
-            int nc = cur.c + dc[d];
-            if (nr >= 0 && nr < R && nc >= 0 && nc < C &&
-                knownMaze[nr][nc] == 0 &&
-                dist[nr][nc] == dist[cur.r][cur.c] - 1) {
-                cur = (point){nr, nc};
-                steps++;
-                moved = true;
-                printf("Step %2d -> (%d,%d)\n", steps, cur.r, cur.c);
-                break;
-            }
-        }
-
-        if (!moved) {
-            printf("Error: Cannot move from (%d,%d)\n", cur.r, cur.c);
-            return 1;
-        }
-    }
-
-    printf("\nArrived at (%d,%d)!\n", cur.r, cur.c);
-    printf("Total steps: %d\n", steps);
-    printf("Re-flood count: %d\n", refloodCount);
-
-    printf("\nFinal known map & distance field:\n");
-    printDistMap(knownMaze, dist, cur);
-
-    return 0;
-}`;
-
-  const RAW_BI_BFS = String.raw`#include <stdio.h>
+const DSBFS_SRC = `#include <stdio.h>
 #include <stdbool.h>
 #include <stdlib.h>
 
@@ -1039,7 +1181,6 @@ void delqueue(queue *q) {
     }
 }
 
-
 int expandLayer(int maze[R][C], queue *q, int distSelf[R][C], int distOther[R][C], point *meet) {
     int levelSize = q->size;
 
@@ -1086,12 +1227,8 @@ int main(void) {
     point start = {0, 0};
     point end   = {12, 12};
 
-    if (maze[start.r][start.c] == 1 || maze[end.r][end.c] == 1) {
-        printf("No path found!\n");
-        return 0;
-    }
     if (start.r == end.r && start.c == end.c) {
-        printf("Minimum Number of Steps: 0\n");
+        printf("Minimum Number of Steps: 0\\n");
         return 0;
     }
 
@@ -1134,979 +1271,1197 @@ int main(void) {
     delqueue(&qEnd);
 
     if (ans != -1) {
-        printf("Minimum Number of Steps: %d\n", ans);
-        printf("Meet at: (%d, %d) (from start: %d, from end: %d)\n",
+        printf("Minimum Number of Steps: %d\\n", ans);
+        printf("Meet at: (%d, %d) (from start: %d, from end: %d)\\n",
                meet.r, meet.c, distStart[meet.r][meet.c], distEnd[meet.r][meet.c]);
-    } else {
-        printf("No path found!\n");
     }
+    return 0;
+}`;
+
+const FF_SRC = `#include<stdio.h>
+#include<stdbool.h>
+#include<stdlib.h>
+#define R 13
+#define C 13
+
+typedef struct {
+    int r,c;
+}point;
+
+typedef struct node{
+    point item;
+    struct node*next;
+}node;
+
+typedef struct{
+    node* first;
+    node* last;
+}queue;
+
+void iniqueue(queue* q){
+    q->first=NULL;
+    q->last=NULL;
+}
+
+bool isempty(queue* q){
+    return q->first == NULL;
+}
+
+void inqueue(queue* q,point p){
+    node* newnode=(node*)malloc(sizeof(node));
+    newnode->item=p;
+    newnode->next=NULL;
+    if(q->last==NULL){
+        q->first=newnode;
+        q->last=newnode;
+    }else{
+        q->last->next=newnode;
+        q->last=newnode;
+    }
+}
+
+point outqueue(queue* q){
+    node* delnode=q->first;
+    point p=q->first->item;
+    q->first=q->first->next;
+    if(q->first==NULL)
+        q->last=NULL;
+    free(delnode);
+    return p;
+}
+
+const int dr[4] = { 1,-1, 0, 0};
+const int dc[4] = { 0, 0, 1,-1};
+
+
+void floodFill(int knownMaze[R][C], int dist[R][C], point end) {
+    for (int i = 0; i < R; i++) {
+        for (int j = 0; j < C; j++) {
+            dist[i][j] = -1;
+        }
+    }
+
+    queue q;
+    iniqueue(&q);
+
+    dist[end.r][end.c] = 0; 
+    inqueue(&q, end);
+
+    while (!isempty(&q)) {
+        point cur = outqueue(&q);
+        for (int d = 0; d < 4; d++) {
+            int nr = cur.r + dr[d];
+            int nc = cur.c + dc[d];
+            if (nr >= 0 && nr < R && nc >= 0 && nc < C && knownMaze[nr][nc] == 0 && dist[nr][nc] == -1) {
+                dist[nr][nc] = dist[cur.r][cur.c] + 1;
+                inqueue(&q, (point){nr, nc});
+            }
+        }
+    }
+}
+
+bool senseWalls(int realMaze[R][C], int knownMaze[R][C], point cur) {
+    bool foundNewWall = false;
+    for (int d = 0; d < 4; d++) {
+        int nr = cur.r + dr[d];
+        int nc = cur.c + dc[d];
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
+            if (realMaze[nr][nc] == 1 && knownMaze[nr][nc] == 0) {
+                knownMaze[nr][nc] = 1;
+                foundNewWall = true;
+            }
+        }
+    }
+    return foundNewWall;
+}
+
+void printDistMap(int knownMaze[R][C], int dist[R][C], point cur) {
+    for (int i = 0; i < R; i++) {
+        for (int j = 0; j < C; j++) {
+            if (i == cur.r && j == cur.c) {
+                printf("  @");
+            } else if (knownMaze[i][j] == 1) {
+                printf("  #");
+            } else if (dist[i][j] == -1) {
+                printf("  .");
+            } else {
+                printf("%3d", dist[i][j]);
+            }
+        }
+        printf("\\n");
+    }
+}
+
+int main(void) {
+    int realMaze[R][C] = {
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1},
+        {0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0},
+        {0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+    };
+
+    int knownMaze[R][C] = {0};
+    int dist[R][C];
+
+    point start = {0, 0};
+    point end   = {12, 12};
+    point cur   = start;
+
+    int steps = 0;
+    int refloodCount = 0;
+
+    floodFill(knownMaze, dist, end);
+    printf("Start: (%d,%d)\\n", cur.r, cur.c);
+
+    while (cur.r != end.r || cur.c != end.c) {
+        if (senseWalls(realMaze, knownMaze, cur)) {
+            floodFill(knownMaze, dist, end);
+            refloodCount++;
+        }
+
+        for (int d = 0; d < 4; d++) {
+            int nr = cur.r + dr[d];
+            int nc = cur.c + dc[d];
+            if (nr >= 0 && nr < R && nc >= 0 && nc < C && dist[nr][nc] == dist[cur.r][cur.c] - 1) {
+                cur = (point){nr, nc};
+                steps++;
+                printf("Step %2d -> (%d,%d)\\n", steps, cur.r, cur.c);
+                break;
+            }
+        }
+    }
+
+    printf("\\nArrived at (%d,%d)!!!!!!!\\n", cur.r, cur.c);
+    printf("Total steps: %d\\n", steps);
+    printf("Re-flood count: %d\\n", refloodCount);
+
+    printf("\\nFinal known map & distance field:\\n");
+    printDistMap(knownMaze, dist, cur);
 
     return 0;
 }`;
 
-  const EXT_FILES = {
-    floodfill: {
-      filename: "floodfill_6.c",
-      code: RAW_FLOODFILL
-    },
-    bibfs: {
-      filename: "bfs++.c",
-      code: RAW_BI_BFS
+const clone2D = a => a.map(r => r.slice());
+const keyRC = (r, c) => r + "," + c;
+const escHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function distBg(d, maxD, isRed) {
+  if (d < 0) return "#ffffff";
+  const t = Math.min(1, d / Math.max(1, maxD));
+  if (isRed) return `hsl(4, 82%, ${95 - t * 28}%)`;
+  return `hsl(198, 76%, ${95 - t * 31}%)`;
+}
+function distBgTeal(d, maxD) {
+  if (d < 0) return "#1e293b";
+  const t = Math.min(1, d / Math.max(1, maxD));
+  return `hsl(174, 62%, ${93 - t * 34}%)`;
+}
+function distTextColor(d, maxD) {
+  if (d < 0) return "#94a3b8";
+  return d / Math.max(1, maxD) > 0.72 ? "#0f172a" : "#0f172a";
+}
+
+function drawPathSvg(svgEl, pts, color) {
+  if (!pts || pts.length < 2) { svgEl.innerHTML = ""; return; }
+  const d = pts.map(([r, c], i) => `${i === 0 ? "M" : "L"}${c * 10 + 5},${r * 10 + 5}`).join(" ");
+  svgEl.innerHTML = `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>`;
+}
+
+function showToast(txt) {
+  const el = document.getElementById("toast");
+  el.textContent = txt;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1600);
+}
+
+/* ==================== SYNTAX HIGHLIGHTER ==================== */
+function highlightC(code) {
+  const lines = code.split("\n");
+  const kwRe = /\b(typedef|struct|void|int|bool|const|for|while|if|else|return|break|true|false|NULL|sizeof)\b/g;
+  const tyRe = /\b(point|node|queue)\b/g;
+  const fnRe = /\b(iniqueue|isempty|inqueue|outqueue|delqueue|expandLayer|floodFill|senseWalls|printDistMap|main|printf|malloc|free)\b/g;
+  return lines.map((raw, idx) => {
+    let s = escHtml(raw);
+    const trimmed = raw.trimStart();
+    if (trimmed.startsWith("#")) {
+      s = `<span class="pp">${s}</span>`;
+    } else {
+      const tokens = [];
+      s = s.replace(/("(?:\\.|[^"\\])*")/g, m => {
+        tokens.push(`<span class="str">${m}</span>`);
+        return `__STR_${tokens.length - 1}__`;
+      });
+      s = s.replace(kwRe, `<span class="kw">$1</span>`);
+      s = s.replace(tyRe, `<span class="ty">$1</span>`);
+      s = s.replace(fnRe, `<span style="color:#67e8f9">$1</span>`);
+      s = s.replace(/\b(\d+)\b/g, `<span class="num">$1</span>`);
+      s = s.replace(/__STR_(\d+)__/g, (_, i) => tokens[Number(i)]);
     }
+    return `<div class="code-line"><span class="ln">${idx + 1}</span><span>${s || " "}</span></div>`;
+  }).join("");
+}
+
+/* ==================== SIM 1: BASIC BFS (bfs_6.c) ==================== */
+function simulateBasicBFS() {
+  const dr = [1, -1, 0, 0], dc = [0, 0, 1, -1];
+  const dist = Array.from({ length: R }, () => Array(C).fill(-1));
+  const parent = Array.from({ length: R }, () => Array(C).fill(null));
+  const q = [];
+  const snaps = [];
+
+  dist[START[0]][START[1]] = 0;
+  q.push([START[0], START[1]]);
+  snaps.push({
+    deq: 0, disc: 1, cur: null, dist: clone2D(dist), q: q.map(x => x.slice()),
+    found: false, newly: [[START[0], START[1]]],
+    msg: "Init: enqueue start (0,0), dist[0][0] = 0"
+  });
+
+  let deqCount = 0, discCount = 1, found = false;
+  while (q.length > 0) {
+    const cur = q.shift();
+    deqCount++;
+    if (cur[0] === END[0] && cur[1] === END[1]) {
+      found = true;
+      snaps.push({
+        deq: deqCount, disc: discCount, cur, dist: clone2D(dist), q: q.map(x => x.slice()),
+        found: true, newly: [],
+        msg: `Dequeue #${deqCount}: reached end (${cur[0]},${cur[1]})! dist = ${dist[cur[0]][cur[1]]}, break`
+      });
+      break;
+    }
+    const newly = [];
+    for (let d = 0; d < 4; d++) {
+      const nr = cur[0] + dr[d], nc = cur[1] + dc[d];
+      if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 0 && dist[nr][nc] === -1) {
+        dist[nr][nc] = dist[cur[0]][cur[1]] + 1;
+        parent[nr][nc] = cur;
+        q.push([nr, nc]);
+        discCount++;
+        newly.push([nr, nc]);
+      }
+    }
+    snaps.push({
+      deq: deqCount, disc: discCount, cur, dist: clone2D(dist), q: q.map(x => x.slice()),
+      found: false, newly,
+      msg: `Dequeue #${deqCount}: (${cur[0]},${cur[1]}), dist=${dist[cur[0]][cur[1]]} → enqueued ${newly.length} neighbor(s)` +
+           (newly.length ? `: ${newly.map(p => `(${p[0]},${p[1]})`).join(", ")}` : "")
+    });
+  }
+
+  const path = [];
+  if (found) {
+    let p = END;
+    while (p) { path.push(p); p = parent[p[0]][p[1]]; }
+    path.reverse();
+  }
+  return { snaps, path, maxD: 24 };
+}
+
+/* ==================== SIM 2: DOUBLE SOURCE BFS (double_source_bfs.c) ==================== */
+function simulateDoubleSourceBFS() {
+  const dr = [-1, 1, 0, 0], dc = [0, 0, -1, 1];
+  const distS = Array.from({ length: R }, () => Array(C).fill(-1));
+  const distE = Array.from({ length: R }, () => Array(C).fill(-1));
+  const parS = Array.from({ length: R }, () => Array(C).fill(null));
+  const parE = Array.from({ length: R }, () => Array(C).fill(null));
+  const qS = [[START[0], START[1]]];
+  const qE = [[END[0], END[1]]];
+  distS[START[0]][START[1]] = 0;
+  distE[END[0]][END[1]] = 0;
+
+  let deqS = 0, deqE = 0, layer = 0, ans = -1, meet = null;
+  const snaps = [];
+  const countUnique = () => {
+    let n = 0;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (distS[r][c] !== -1 || distE[r][c] !== -1) n++;
+    return n;
   };
 
-  // ==================== Helpers ====================
-  const clone2D = (arr) => arr.map((row) => row.slice());
-  const make2D = (val) => Array.from({ length: R }, () => Array(C).fill(val));
-  const keyRC = (r, c) => r + "," + c;
+  snaps.push({
+    layer: 0, side: "init", deqS: 0, deqE: 0, uniq: 2,
+    distS: clone2D(distS), distE: clone2D(distE),
+    qS: qS.map(x => x.slice()), qE: qE.map(x => x.slice()),
+    meet: null, ans: -1,
+    msg: "Init: push start (0,0) to qStart, push end (12,12) to qEnd"
+  });
 
-  function highlightC(code) {
-    const esc = code
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-    const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*|"(?:\\.|[^"\\])*"|\b(?:void|int|bool|char|const|return|if|else|for|while|break|continue|typedef|struct|static|true|false|NULL)\b|\b(?:point|node|queue)\b|\b(?:iniqueue|isempty|inqueue|outqueue|delqueue|floodFill|senseWalls|printDistMap|expandLayer|main|malloc|free|printf)\b|\b\d+\b)/g;
-    return esc.replace(tokenRe, (m) => {
-      if (m.startsWith("//") || m.startsWith("/*")) return `<span class="tok-cm">${m}</span>`;
-      if (m.startsWith("#")) return `<span class="tok-pp">${m}</span>`;
-      if (m.startsWith("\"")) return `<span class="tok-str">${m}</span>`;
-      if (/^\d+$/.test(m)) return `<span class="tok-num">${m}</span>`;
-      if (/^(point|node|queue)$/.test(m)) return `<span class="tok-ty">${m}</span>`;
-      if (/^(iniqueue|isempty|inqueue|outqueue|delqueue|floodFill|senseWalls|printDistMap|expandLayer|main|malloc|free|printf)$/.test(m)) {
-        return `<span class="tok-fn">${m}</span>`;
-      }
-      return `<span class="tok-kw">${m}</span>`;
-    });
-  }
+  while (qS.length > 0 && qE.length > 0 && ans === -1) {
+    layer++;
+    const expandStart = qS.length <= qE.length;
+    const q = expandStart ? qS : qE;
+    const selfD = expandStart ? distS : distE;
+    const otherD = expandStart ? distE : distS;
+    const selfP = expandStart ? parS : parE;
+    const levelSize = q.length;
 
-  function downloadText(filename, text) {
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  async function copyWithFeedback(btn, text, origLabel) {
-    try {
-      await navigator.clipboard.writeText(text);
-      btn.textContent = "Copied!";
-    } catch {
-      btn.textContent = "Copy Failed";
-    }
-    setTimeout(() => (btn.textContent = origLabel), 1200);
-  }
-
-  function reconstructPath(parent, er, ec) {
-    const p = [];
-    let cur = [er, ec];
-    while (cur) {
-      p.push(cur);
-      cur = parent[cur[0]][cur[1]];
-    }
-    p.reverse();
-    return p;
-  }
-
-  function drawPolyline(svg, points, color, width = 3.2) {
-    if (!points || points.length < 2) return;
-    const pts = points.map(([r, c]) => `${c * 10 + 5},${r * 10 + 5}`).join(" ");
-    const pl = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
-    pl.setAttribute("points", pts);
-    pl.setAttribute("fill", "none");
-    pl.setAttribute("stroke", color);
-    pl.setAttribute("stroke-width", String(width));
-    pl.setAttribute("stroke-linecap", "round");
-    pl.setAttribute("stroke-linejoin", "round");
-    pl.setAttribute("opacity", "0.94");
-    svg.appendChild(pl);
-  }
-
-  function colorRamp(hue, ratio) {
-    const clamped = Math.max(0, Math.min(1, ratio));
-    const l = 91 - clamped * 44;
-    const s = hue === 174 ? 65 + clamped * 15 : 86 - clamped * 10;
-    return `hsl(${hue}, ${s}%, ${l}%)`;
-  }
-
-  // ==================== Algorithm 1: Basic BFS (exact bfs_5.c) ====================
-  function simulateBFS() {
-    const dist = make2D(-1);
-    const parent = make2D(null);
-    const q = [];
-    const snaps = [];
-
-    dist[START[0]][START[1]] = 0;
-    q.push([START[0], START[1], 0]);
-    let dequeued = 0;
-    let expanded = 0;
-    const curve = [];
-
-    const countDisc = () => {
-      let n = 0;
-      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (dist[i][j] !== -1) n++;
-      return n;
-    };
-
-    snaps.push({
-      active: null,
-      dist: clone2D(dist),
-      queue: q.slice(),
-      discovered: 1,
-      dequeued: 0,
-      expanded: 0,
-      done: false
-    });
-
-    while (q.length > 0) {
-      const [cr, cc, cd] = q.shift();
-      dequeued++;
-      if (cr === END[0] && cc === END[1]) {
-        const dCnt = countDisc();
-        curve.push([dequeued, dCnt]);
-        snaps.push({
-          active: [cr, cc, cd],
-          dist: clone2D(dist),
-          queue: q.slice(),
-          discovered: dCnt,
-          dequeued,
-          expanded,
-          done: true
-        });
-        break;
-      }
-      expanded++;
+    for (let i = 0; i < levelSize; i++) {
+      const cur = q.shift();
+      if (expandStart) deqS++; else deqE++;
       for (let d = 0; d < 4; d++) {
-        const nr = cr + DR[d];
-        const nc = cc + DC[d];
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 0 && dist[nr][nc] === -1) {
-          dist[nr][nc] = cd + 1;
-          parent[nr][nc] = [cr, cc];
-          q.push([nr, nc, cd + 1]);
+        const nr = cur[0] + dr[d], nc = cur[1] + dc[d];
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 0 && selfD[nr][nc] === -1) {
+          selfD[nr][nc] = selfD[cur[0]][cur[1]] + 1;
+          selfP[nr][nc] = cur;
+          if (otherD[nr][nc] !== -1) {
+            meet = [nr, nc];
+            ans = selfD[nr][nc] + otherD[nr][nc];
+            break;
+          }
+          q.push([nr, nc]);
         }
       }
-      const dCnt = countDisc();
-      curve.push([dequeued, dCnt]);
-      snaps.push({
-        active: [cr, cc, cd],
-        dist: clone2D(dist),
-        queue: q.slice(),
-        discovered: dCnt,
-        dequeued,
-        expanded,
-        done: false
-      });
+      if (ans !== -1) break;
     }
 
-    const last = snaps[snaps.length - 1];
-    return {
-      snaps,
-      path: reconstructPath(parent, END[0], END[1]),
-      steps: dist[END[0]][END[1]],
-      discovered: last.discovered,
-      dequeued: last.dequeued,
-      expanded: last.expanded,
-      leftover: last.queue.slice(),
-      curve
-    };
+    snaps.push({
+      layer, side: expandStart ? "start" : "end",
+      deqS, deqE, uniq: countUnique(),
+      distS: clone2D(distS), distE: clone2D(distE),
+      qS: qS.map(x => x.slice()), qE: qE.map(x => x.slice()),
+      meet, ans,
+      msg: ans !== -1
+        ? `Layer ${layer} (${expandStart ? "qStart" : "qEnd"}): met at (${meet[0]},${meet[1]})! distStart=${distS[meet[0]][meet[1]]} + distEnd=${distE[meet[0]][meet[1]]} = ${ans} steps`
+        : `Layer ${layer}: expanded ${expandStart ? "qStart" : "qEnd"} (${levelSize} node${levelSize > 1 ? "s" : ""}) · total dequeues: ${deqS + deqE}`
+    });
   }
 
-  // ==================== Algorithm 2: Dynamic Flood Fill (exact floodfill_6.c logic) ====================
-  function runFloodFillCalc(knownMaze, end) {
-    const d = make2D(-1);
-    if (knownMaze[end[0]][end[1]] === 1) return { dist: d, deq: 0, disc: 0 };
-    const q = [[end[0], end[1]]];
-    d[end[0]][end[1]] = 0;
-    let deq = 0;
-    let disc = 1;
+  const path = [];
+  if (meet) {
+    const p1 = [];
+    let p = meet;
+    while (p) { p1.push(p); p = parS[p[0]][p[1]]; }
+    p1.reverse();
+    const p2 = [];
+    p = parE[meet[0]][meet[1]];
+    while (p) { p2.push(p); p = parE[p[0]][p[1]]; }
+    path.push(...p1, ...p2);
+  }
+  return { snaps, path };
+}
+
+/* ==================== SIM 3: DYNAMIC FLOOD FILL (floodfill_7.c) ==================== */
+function simulateFloodFill() {
+  const dr = [1, -1, 0, 0], dc = [0, 0, 1, -1];
+  const known = Array.from({ length: R }, () => Array(C).fill(0));
+  const dist = Array.from({ length: R }, () => Array(C).fill(-1));
+
+  function flood() {
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) dist[i][j] = -1;
+    const q = [];
+    dist[END[0]][END[1]] = 0;
+    q.push([END[0], END[1]]);
+    let deq = 0, maxD = 0;
     while (q.length > 0) {
-      const [cr, cc] = q.shift();
+      const cur = q.shift();
       deq++;
-      for (let k = 0; k < 4; k++) {
-        const nr = cr + DR[k];
-        const nc = cc + DC[k];
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C && knownMaze[nr][nc] === 0 && d[nr][nc] === -1) {
-          d[nr][nc] = d[cr][cc] + 1;
-          disc++;
+      for (let d = 0; d < 4; d++) {
+        const nr = cur[0] + dr[d], nc = cur[1] + dc[d];
+        if (nr >= 0 && nr < R && nc >= 0 && nc < C && known[nr][nc] === 0 && dist[nr][nc] === -1) {
+          dist[nr][nc] = dist[cur[0]][cur[1]] + 1;
+          if (dist[nr][nc] > maxD) maxD = dist[nr][nc];
           q.push([nr, nc]);
         }
       }
     }
-    return { dist: d, deq, disc };
+    return { deq, maxD };
   }
 
-  function simulateDynamicFF() {
-    const known = make2D(0);
-    let cur = [START[0], START[1]];
-    let steps = 0;
-    let refloodCount = 0;
-    const initRes = runFloodFillCalc(known, END);
-    let fdist = initRes.dist;
-    let totalDeq = initRes.deq;
-    let lastDisc = initRes.disc;
-    const walked = [cur.slice()];
-    const snaps = [];
-    const refloodEvents = [];
-    const distHistory = [];
+  function countKnownWalls() {
+    let w = 0;
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (known[i][j] === 1) w++;
+    return w;
+  }
 
-    const countKnownWalls = () => known.flat().filter((v) => v === 1).length;
+  const initRes = flood();
+  let cur = [START[0], START[1]];
+  let steps = 0, refloodCount = 0, totalDeq = initRes.deq;
+  const walked = [cur.slice()];
+  const snaps = [];
+  const refloodEvents = [{ snapIdx: 0, refloodNum: 0, label: "Init", walls: [], deq: initRes.deq }];
 
-    snaps.push({
-      step: 0,
-      cur: cur.slice(),
-      known: clone2D(known),
-      dist: clone2D(fdist),
-      walked: walked.map((p) => p.slice()),
-      newWalls: [],
-      reflooded: false,
-      refloodCount: 0,
-      totalDeq,
-      knownWalls: 0,
-      done: false,
-      msg: `Init: assume an empty map and build distance field from (12,12) (${initRes.deq} dequeues)`
-    });
-    distHistory.push({ step: 0, dist: fdist[cur[0]][cur[1]], reflooded: false, walls: [] });
+  snaps.push({
+    step: 0, cur: cur.slice(), prevCur: null,
+    known: clone2D(known), dist: clone2D(dist), prevDist: null,
+    newWalls: [], changedCells: [],
+    reflooded: true, isInit: true, refloodCount: 0, floodDeq: initRes.deq, maxD: initRes.maxD,
+    totalDeq, knownWalls: 0, walked: walked.map(x => x.slice()),
+    msg: `Init: knownMaze = all 0s → initial floodFill() from (12,12) (${initRes.deq} dequeues, maxD=${initRes.maxD})`
+  });
 
-    while (cur[0] !== END[0] || cur[1] !== END[1]) {
-      const newWalls = [];
-      for (let d = 0; d < 4; d++) {
-        const nr = cur[0] + DR[d];
-        const nc = cur[1] + DC[d];
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 1 && known[nr][nc] === 0) {
-          known[nr][nc] = 1;
-          newWalls.push([nr, nc]);
-        }
+  while (cur[0] !== END[0] || cur[1] !== END[1]) {
+    const newWalls = [];
+    for (let d = 0; d < 4; d++) {
+      const nr = cur[0] + dr[d], nc = cur[1] + dc[d];
+      if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 1 && known[nr][nc] === 0) {
+        known[nr][nc] = 1;
+        newWalls.push([nr, nc]);
       }
-      let reflooded = false;
-      let runDeq = 0;
-      if (newWalls.length > 0) {
-        const res = runFloodFillCalc(known, END);
-        fdist = res.dist;
-        runDeq = res.deq;
-        lastDisc = res.disc;
-        totalDeq += res.deq;
-        refloodCount++;
-        reflooded = true;
-        refloodEvents.push({ step: steps, pos: cur.slice(), walls: newWalls.slice(), deq: res.deq, estDist: fdist[cur[0]][cur[1]] });
-      }
-      const prevPos = cur.slice();
-      for (let d = 0; d < 4; d++) {
-        const nr = cur[0] + DR[d];
-        const nc = cur[1] + DC[d];
-        if (nr >= 0 && nr < R && nc >= 0 && nc < C && known[nr][nc] === 0 && fdist[nr][nc] === fdist[cur[0]][cur[1]] - 1) {
-          cur = [nr, nc];
-          steps++;
-          walked.push(cur.slice());
-          break;
-        }
-      }
-      const done = cur[0] === END[0] && cur[1] === END[1];
-      const wallTxt = newWalls.map(([r, c]) => `(${r},${c})`).join(", ");
-      const msg = reflooded
-        ? `At (${prevPos[0]},${prevPos[1]}), sensed new wall ${wallTxt} → Re-flood #${refloodCount} (${runDeq} dequeues) → moved to (${cur[0]},${cur[1]})`
-        : done
-          ? `Goal (12,12) reached! Total steps: ${steps}, Re-floods: ${refloodCount}`
-          : `At (${prevPos[0]},${prevPos[1]}), no new wall → moved along dist-1 to (${cur[0]},${cur[1]})`;
-
-      snaps.push({
-        step: steps,
-        cur: cur.slice(),
-        known: clone2D(known),
-        dist: clone2D(fdist),
-        walked: walked.map((p) => p.slice()),
-        newWalls,
-        reflooded,
-        refloodCount,
-        totalDeq,
-        knownWalls: countKnownWalls(),
-        done,
-        msg
-      });
-      distHistory.push({ step: steps, dist: fdist[cur[0]][cur[1]], reflooded, walls: newWalls });
     }
 
-    return {
-      snaps,
-      steps,
-      refloodCount,
-      totalDeq,
-      initDeq: initRes.deq,
-      finalDisc: lastDisc,
-      knownWalls: countKnownWalls(),
-      refloodEvents,
-      distHistory
-    };
-  }
-
-  // ==================== Algorithm 3: Bidirectional BFS (exact bfs++.c) ====================
-  function simulateBiBFS() {
-    const dS = make2D(-1);
-    const dE = make2D(-1);
-    const pS = make2D(null);
-    const pE = make2D(null);
-    const qS = [[START[0], START[1], 0]];
-    const qE = [[END[0], END[1], 0]];
-    dS[START[0]][START[1]] = 0;
-    dE[END[0]][END[1]] = 0;
-
-    let deqS = 0, deqE = 0;
-    let meet = null;
-    let ans = -1;
-    let layers = 0;
-    const snaps = [];
-    const curve = [];
-
-    const countStats = () => {
-      let cS = 0, cE = 0, uniq = 0;
+    let reflooded = false, floodDeq = 0, maxD = 24;
+    let prevDist = null;
+    const changedCells = [];
+    if (newWalls.length > 0) {
+      prevDist = clone2D(dist);
+      const fr = flood();
+      floodDeq = fr.deq;
+      maxD = fr.maxD;
+      totalDeq += fr.deq;
+      refloodCount++;
+      reflooded = true;
       for (let i = 0; i < R; i++) {
         for (let j = 0; j < C; j++) {
-          const s = dS[i][j] !== -1;
-          const e = dE[i][j] !== -1;
-          if (s) cS++;
-          if (e) cE++;
-          if (s || e) uniq++;
+          if (prevDist[i][j] !== dist[i][j]) changedCells.push([i, j]);
         }
       }
-      return { cS, cE, uniq };
-    };
-
-    snaps.push({
-      layer: 0,
-      side: "INIT",
-      dS: clone2D(dS),
-      dE: clone2D(dE),
-      qS: qS.slice(),
-      qE: qE.slice(),
-      deqS: 0,
-      deqE: 0,
-      discS: 1,
-      discE: 1,
-      uniq: 2,
-      meet: null,
-      ans: -1,
-      done: false
-    });
-
-    while (qS.length > 0 && qE.length > 0 && !meet) {
-      layers++;
-      const expandStart = qS.length <= qE.length;
-      const side = expandStart ? "S" : "E";
-      const q = expandStart ? qS : qE;
-      const selfD = expandStart ? dS : dE;
-      const otherD = expandStart ? dE : dS;
-      const selfP = expandStart ? pS : pE;
-      const lvl = q.length;
-
-      for (let i = 0; i < lvl; i++) {
-        const [cr, cc, cd] = q.shift();
-        if (expandStart) deqS++; else deqE++;
-
-        for (let d = 0; d < 4; d++) {
-          const nr = cr + DR_BI[d];
-          const nc = cc + DC_BI[d];
-          if (nr >= 0 && nr < R && nc >= 0 && nc < C && MAZE[nr][nc] === 0 && selfD[nr][nc] === -1) {
-            selfD[nr][nc] = cd + 1;
-            selfP[nr][nc] = [cr, cc];
-            if (otherD[nr][nc] !== -1) {
-              meet = [nr, nc];
-              ans = selfD[nr][nc] + otherD[nr][nc];
-              break;
-            }
-            q.push([nr, nc, cd + 1]);
-          }
-        }
-        const stNow = countStats();
-        curve.push([deqS + deqE, stNow.uniq]);
-        if (meet) break;
-      }
-
-      const st = countStats();
-      snaps.push({
-        layer: layers,
-        side,
-        dS: clone2D(dS),
-        dE: clone2D(dE),
-        qS: qS.slice(),
-        qE: qE.slice(),
-        deqS,
-        deqE,
-        discS: st.cS,
-        discE: st.cE,
-        uniq: st.uniq,
-        meet: meet ? meet.slice() : null,
-        ans,
-        done: !!meet
-      });
-    }
-
-    const pathStart = meet ? reconstructPath(pS, meet[0], meet[1]) : [];
-    const pathEnd = meet ? reconstructPath(pE, meet[0], meet[1]).reverse() : [];
-    const last = snaps[snaps.length - 1];
-    return {
-      snaps,
-      meet,
-      fromS: meet ? dS[meet[0]][meet[1]] : -1,
-      fromE: meet ? dE[meet[0]][meet[1]] : -1,
-      ans,
-      layers,
-      deqS,
-      deqE,
-      dequeued: deqS + deqE,
-      discS: last.discS,
-      discE: last.discE,
-      uniq: last.uniq,
-      pathStart,
-      pathEnd,
-      curve
-    };
-  }
-
-  const BFS_DATA = simulateBFS();
-  const FF_DATA = simulateDynamicFF();
-  const BI_DATA = simulateBiBFS();
-
-  // ==================== Build Grid DOMs ====================
-  function initMazeGrid(gridId, hoverId, defaultHint, onHoverText) {
-    const grid = $(gridId);
-    grid.style.gridTemplateColumns = `repeat(${C}, 1fr)`;
-    grid.style.gridTemplateRows = `repeat(${R}, 1fr)`;
-    grid.innerHTML = "";
-    for (let r = 0; r < R; r++) {
-      for (let c = 0; c < C; c++) {
-        const div = document.createElement("div");
-        div.className = "cell open";
-        div.id = `${gridId}-c-${r}-${c}`;
-        div.addEventListener("mouseenter", () => {
-          $(hoverId).textContent = onHoverText(r, c);
-        });
-        grid.appendChild(div);
-      }
-    }
-    grid.addEventListener("mouseleave", () => {
-      $(hoverId).textContent = defaultHint;
-    });
-  }
-
-  // ==================== State & Renderers ====================
-  const state = {
-    bfsStep: BFS_DATA.snaps.length - 1,
-    bfsTimer: null,
-    extStep: Math.max(FF_DATA.snaps.length - 1, BI_DATA.snaps.length - 1),
-    extTimer: null,
-    extFile: "floodfill",
-    barMode: "single"
-  };
-
-  initMazeGrid("bfs-grid", "bfs-hover", "Hover over any cell to inspect coordinates and distance", (r, c) => {
-    const snap = BFS_DATA.snaps[state.bfsStep];
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Wall (1)`;
-    const d = snap.dist[r][c];
-    return d === -1 ? `(${r}, ${c}) · Unvisited` : `(${r}, ${c}) · dist = ${d}`;
-  });
-  initMazeGrid("ff-grid", "ff-hover", "Hover over any cell to inspect known state and current dist", (r, c) => {
-    const snap = FF_DATA.snaps[Math.min(state.extStep, FF_DATA.snaps.length - 1)];
-    if (snap.known[r][c] === 1) return `(${r}, ${c}) · Known wall (knownMaze=1)`;
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Undiscovered real wall (knownMaze=0)`;
-    const d = snap.dist[r][c];
-    return `(${r}, ${c}) · Estimated dist to goal = ${d}`;
-  });
-  initMazeGrid("bi-grid", "bi-hover", "Hover over any cell to inspect distStart / distEnd", (r, c) => {
-    const snap = BI_DATA.snaps[Math.min(state.extStep, BI_DATA.snaps.length - 1)];
-    if (MAZE[r][c] === 1) return `(${r}, ${c}) · Wall (1)`;
-    const ds = snap.dS[r][c], de = snap.dE[r][c];
-    return `(${r}, ${c}) · distStart=${ds} / distEnd=${de}`;
-  });
-
-  function renderBFS(step) {
-    const maxS = BFS_DATA.snaps.length - 1;
-    state.bfsStep = Math.max(0, Math.min(maxS, step));
-    const snap = BFS_DATA.snaps[state.bfsStep];
-    const showDist = $("bfs-opt-dist").checked;
-    const showPath = $("bfs-opt-path").checked && snap.done;
-    const leftoverSet = new Set(snap.done ? snap.queue.map(([r, c]) => keyRC(r, c)) : []);
-    const maxD = 24;
-
-    for (let r = 0; r < R; r++) {
-      for (let c = 0; c < C; c++) {
-        const el = $(`bfs-grid-c-${r}-${c}`);
-        el.style.backgroundColor = "";
-        el.style.color = "";
-        el.textContent = "";
-        if (MAZE[r][c] === 1) { el.className = "cell wall"; continue; }
-        el.className = "cell open";
-        const isStart = r === START[0] && c === START[1];
-        const isEnd = r === END[0] && c === END[1];
-        const isAct = snap.active && snap.active[0] === r && snap.active[1] === c;
-        const d = snap.dist[r][c];
-        if (isStart) { el.classList.add("start"); el.textContent = "S"; }
-        else if (isEnd) { el.classList.add("end"); el.textContent = "E"; }
-        else if (leftoverSet.has(keyRC(r, c))) {
-          el.classList.add("unexp");
-          if (showDist) el.textContent = d;
-        } else if (d !== -1) {
-          el.style.backgroundColor = colorRamp(214, d / maxD);
-          el.style.color = d / maxD > 0.56 ? "#fff" : "#0f172a";
-          if (showDist) el.textContent = d;
-        }
-        if (isAct) el.classList.add("active");
-      }
-    }
-
-    const svg = $("bfs-svg");
-    svg.setAttribute("viewBox", `0 0 ${C * 10} ${R * 10}`);
-    svg.innerHTML = "";
-    if (showPath) drawPolyline(svg, BFS_DATA.path, "#ef4444", 3.2);
-
-    $("bfs-slider").max = maxS;
-    $("bfs-slider").value = state.bfsStep;
-    $("bfs-step-label").textContent = `Step ${state.bfsStep} / ${maxS}`;
-
-    const st = $("bfs-status");
-    if (state.bfsStep === 0) { st.textContent = "Init"; st.className = "status-pill"; }
-    else if (snap.done) { st.textContent = "Goal Reached (break)"; st.className = "status-pill done"; }
-    else { st.textContent = `Dequeue #${state.bfsStep}`; st.className = "status-pill"; }
-
-    const actTxt = snap.active ? `(${snap.active[0]},${snap.active[1]})` : "—";
-    const distTxt = snap.active ? snap.active[2] : "—";
-    $("bfs-stats").innerHTML = `
-      <div class="stat-box"><div class="k">Dequeued</div><div class="v">${snap.dequeued}</div></div>
-      <div class="stat-box"><div class="k">Current Node</div><div class="v">${actTxt}</div></div>
-      <div class="stat-box"><div class="k">Current Dist</div><div class="v">${distTxt}</div></div>
-      <div class="stat-box"><div class="k">Discovered</div><div class="v">${snap.discovered}</div></div>
-      <div class="stat-box"><div class="k">Expanded</div><div class="v">${snap.expanded}</div></div>
-      <div class="stat-box"><div class="k">Min Steps</div><div class="v">${BFS_DATA.steps}</div></div>
-    `;
-
-    $("bfs-qlen").textContent = `Size: ${snap.queue.length}`;
-    $("bfs-qstrip").innerHTML = snap.queue.length === 0
-      ? `<span class="q-empty">Empty queue</span>`
-      : snap.queue.slice(0, 14).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front" : ""}">(${r},${c})·d=${d}</span>`).join("")
-        + (snap.queue.length > 14 ? `<span class="q-empty">+${snap.queue.length - 14} more</span>` : "");
-  }
-
-  function renderExt(step) {
-    const maxS = Math.max(FF_DATA.snaps.length - 1, BI_DATA.snaps.length - 1);
-    state.extStep = Math.max(0, Math.min(maxS, step));
-    const showDist = $("ext-opt-dist").checked;
-    const showPath = $("ext-opt-path").checked;
-    const showHidden = $("ext-opt-hidden").checked;
-
-    $("ext-slider").max = maxS;
-    $("ext-slider").value = state.extStep;
-    $("ext-step-label").textContent = `Step ${state.extStep} / ${maxS}`;
-
-    // Dynamic Flood Fill render
-    const fSnap = FF_DATA.snaps[Math.min(state.extStep, FF_DATA.snaps.length - 1)];
-    const newWallSet = new Set(fSnap.newWalls.map(([r, c]) => keyRC(r, c)));
-    const fMaxD = Math.max(1, ...fSnap.dist.flat().filter((v) => v >= 0));
-
-    for (let r = 0; r < R; r++) {
-      for (let c = 0; c < C; c++) {
-        const el = $(`ff-grid-c-${r}-${c}`);
-        el.style.backgroundColor = "";
-        el.style.color = "";
-        el.textContent = "";
-        const isRobot = r === fSnap.cur[0] && c === fSnap.cur[1];
-        const isEnd = r === END[0] && c === END[1];
-        const isStart = r === START[0] && c === START[1];
-        if (fSnap.known[r][c] === 1) {
-          el.className = "cell " + (newWallSet.has(keyRC(r, c)) ? "wall-new" : "wall");
-          if (newWallSet.has(keyRC(r, c))) el.textContent = "!";
-          continue;
-        }
-        el.className = "cell open";
-        const d = fSnap.dist[r][c];
-        if (isRobot) {
-          el.classList.add("robot");
-          el.textContent = "@";
-        } else if (isEnd) {
-          el.classList.add("end");
-          el.textContent = "E";
-        } else if (isStart) {
-          el.classList.add("start");
-          el.textContent = "S";
-        } else if (MAZE[r][c] === 1 && showHidden) {
-          el.classList.add("hidden-wall");
-          if (d !== -1 && showDist) el.textContent = d;
-        } else if (d !== -1) {
-          el.style.backgroundColor = colorRamp(174, d / fMaxD);
-          el.style.color = d / fMaxD > 0.56 ? "#fff" : "#0f172a";
-          if (showDist) el.textContent = d;
-        }
-      }
-    }
-
-    const fSvg = $("ff-svg");
-    fSvg.setAttribute("viewBox", `0 0 ${C * 10} ${R * 10}`);
-    fSvg.innerHTML = "";
-    if (showPath) drawPolyline(fSvg, fSnap.walked, "#f97316", 3.2);
-
-    const fSt = $("ff-status");
-    if (fSnap.done) { fSt.textContent = "Goal Reached"; fSt.className = "status-pill done"; }
-    else if (fSnap.reflooded) { fSt.textContent = `Re-flood #${fSnap.refloodCount}`; fSt.className = "status-pill reflood"; }
-    else { fSt.textContent = fSnap.step === 0 ? "Initial Field" : "Moving"; fSt.className = "status-pill"; }
-
-    $("ff-stats").innerHTML = `
-      <div class="stat-box"><div class="k">Steps Taken</div><div class="v">${fSnap.step}</div></div>
-      <div class="stat-box"><div class="k">Re-flood Count</div><div class="v">${fSnap.refloodCount}</div></div>
-      <div class="stat-box"><div class="k">Walls Found</div><div class="v">${fSnap.knownWalls} / ${TOTAL_WALLS}</div></div>
-      <div class="stat-box"><div class="k">Current Pos</div><div class="v">(${fSnap.cur[0]},${fSnap.cur[1]})</div></div>
-      <div class="stat-box"><div class="k">Est. Dist</div><div class="v">${fSnap.dist[fSnap.cur[0]][fSnap.cur[1]]}</div></div>
-      <div class="stat-box"><div class="k">Total Dequeues</div><div class="v">${fSnap.totalDeq.toLocaleString()}</div></div>
-    `;
-    const ev = $("ff-event");
-    ev.textContent = fSnap.msg;
-    ev.className = "event-banner" + (fSnap.reflooded ? " warn" : "");
-
-    // Bidirectional BFS render
-    const bSnap = BI_DATA.snaps[Math.min(state.extStep, BI_DATA.snaps.length - 1)];
-    for (let r = 0; r < R; r++) {
-      for (let c = 0; c < C; c++) {
-        const el = $(`bi-grid-c-${r}-${c}`);
-        el.style.backgroundColor = "";
-        el.style.color = "";
-        el.textContent = "";
-        if (MAZE[r][c] === 1) { el.className = "cell wall"; continue; }
-        el.className = "cell open";
-        const isStart = r === START[0] && c === START[1];
-        const isEnd = r === END[0] && c === END[1];
-        const isMeet = bSnap.meet && bSnap.meet[0] === r && bSnap.meet[1] === c;
-        const ds = bSnap.dS[r][c];
-        const de = bSnap.dE[r][c];
-        if (isMeet) {
-          el.classList.add("meet");
-          el.textContent = "M";
-        } else if (isStart) {
-          el.classList.add("start");
-          el.textContent = "S";
-        } else if (isEnd) {
-          el.classList.add("end");
-          el.textContent = "E";
-        } else if (ds !== -1) {
-          el.style.backgroundColor = colorRamp(214, ds / 14);
-          el.style.color = ds / 14 > 0.56 ? "#fff" : "#0f172a";
-          if (showDist) el.textContent = ds;
-        } else if (de !== -1) {
-          el.style.backgroundColor = colorRamp(266, de / 14);
-          el.style.color = de / 14 > 0.56 ? "#fff" : "#0f172a";
-          if (showDist) el.textContent = de;
-        }
-      }
-    }
-
-    const bSvg = $("bi-svg");
-    bSvg.setAttribute("viewBox", `0 0 ${C * 10} ${R * 10}`);
-    bSvg.innerHTML = "";
-    if (showPath && bSnap.done) {
-      drawPolyline(bSvg, BI_DATA.pathStart, "#ef4444", 3.2);
-      drawPolyline(bSvg, BI_DATA.pathEnd, "#9333ea", 3.2);
-    }
-
-    const bSt = $("bi-status");
-    if (bSnap.done) { bSt.textContent = `Met! (${bSnap.meet[0]},${bSnap.meet[1]})`; bSt.className = "status-pill done"; }
-    else if (bSnap.layer === 0) { bSt.textContent = "Init"; bSt.className = "status-pill"; }
-    else { bSt.textContent = bSnap.side === "S" ? `Layer ${bSnap.layer}: Expand Start` : `Layer ${bSnap.layer}: Expand End`; bSt.className = "status-pill"; }
-
-    $("bi-stats").innerHTML = `
-      <div class="stat-box"><div class="k">Current Layer</div><div class="v">${bSnap.layer} / ${BI_DATA.layers}</div></div>
-      <div class="stat-box"><div class="k">Total Dequeues</div><div class="v">${bSnap.deqS + bSnap.deqE}</div></div>
-      <div class="stat-box"><div class="k">Unique Cells</div><div class="v">${bSnap.uniq}</div></div>
-      <div class="stat-box"><div class="k">Start Dequeues</div><div class="v">${bSnap.deqS}</div></div>
-      <div class="stat-box"><div class="k">End Dequeues</div><div class="v">${bSnap.deqE}</div></div>
-      <div class="stat-box"><div class="k">Total Steps</div><div class="v">${bSnap.done ? bSnap.ans : "—"}</div></div>
-    `;
-
-    $("bi-qslen").textContent = `Size: ${bSnap.qS.length}`;
-    $("bi-qsstrip").innerHTML = bSnap.qS.length === 0
-      ? `<span class="q-empty">Empty queue</span>`
-      : bSnap.qS.slice(0, 10).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front" : ""}">(${r},${c})·d=${d}</span>`).join("")
-        + (bSnap.qS.length > 10 ? `<span class="q-empty">+${bSnap.qS.length - 10}</span>` : "");
-
-    $("bi-qelen").textContent = `Size: ${bSnap.qE.length}`;
-    $("bi-qestrip").innerHTML = bSnap.qE.length === 0
-      ? `<span class="q-empty">Empty queue</span>`
-      : bSnap.qE.slice(0, 10).map(([r, c, d], i) => `<span class="q-node ${i === 0 ? "front-bi" : ""}">(${r},${c})·d=${d}</span>`).join("")
-        + (bSnap.qE.length > 10 ? `<span class="q-empty">+${bSnap.qE.length - 10}</span>` : "");
-  }
-
-  // ==================== Page 3 Charts ====================
-  function renderBarChart() {
-    const mode = state.barMode;
-    const W = 860, H = 300, padL = 62, padR = 24, padT = 38, padB = 56;
-    const cw = W - padL - padR, ch = H - padT - padB;
-
-    if (mode === "single") {
-      $("bar-subtitle").textContent = "Comparing single-pass search scale: Basic BFS, Bidirectional BFS, and Dynamic Flood Fill initial pass";
-      const groups = [
-        { label: "Path Length (Steps)", vals: [BFS_DATA.steps, BI_DATA.ans, FF_DATA.steps] },
-        { label: "Unique Cells Explored", vals: [BFS_DATA.discovered, BI_DATA.uniq, TOTAL_OPEN] },
-        { label: "Single-Pass Dequeues", vals: [BFS_DATA.dequeued, BI_DATA.dequeued, FF_DATA.initDeq] }
-      ];
-      const maxV = Math.max(...groups.flatMap((g) => g.vals)) * 1.18;
-      const gw = cw / groups.length;
-      const bw = Math.min(48, gw * 0.22);
-      const colors = ["#2563eb", "#7c3aed", "#0d9488"];
-      const names = ["Basic BFS (bfs_5.c)", "Bi-BFS (bfs++.c)", "Dynamic FF (Initial Pass)"];
-
-      let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:860px;display:block;margin:0 auto;">`;
-      for (let i = 0; i <= 4; i++) {
-        const val = Math.round((maxV / 4) * i);
-        const y = padT + ch - (val / maxV) * ch;
-        s += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#cbd5e1" stroke-dasharray="4,4"/>`;
-        s += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${val}</text>`;
-      }
-      groups.forEach((g, gi) => {
-        const cx = padL + gw * gi + gw / 2;
-        g.vals.forEach((v, vi) => {
-          const x = cx + (vi - 1.5) * (bw + 6) + 3;
-          const h = (v / maxV) * ch;
-          s += `<rect x="${x}" y="${padT + ch - h}" width="${bw}" height="${h}" rx="5" fill="${colors[vi]}"/>`;
-          s += `<text x="${x + bw / 2}" y="${padT + ch - h - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">${v}</text>`;
-        });
-        s += `<text x="${cx}" y="${H - 22}" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor">${g.label}</text>`;
-      });
-      const lxOffsets = [0, 195, 375];
-      names.forEach((nm, i) => {
-        const lx = padL + lxOffsets[i];
-        s += `<rect x="${lx}" y="6" width="12" height="12" rx="3" fill="${colors[i]}"/>`;
-        s += `<text x="${lx + 18}" y="16" font-size="11.5" font-weight="600" fill="currentColor">${nm}</text>`;
-      });
-      s += `</svg>`;
-      $("cmp-bar-wrap").innerHTML = s;
     } else {
-      $("bar-subtitle").textContent = "Cumulative dequeue workload showing the cost of 18 re-flood triggers in Dynamic Flood Fill";
-      const items = [
-        { label: "Bi-BFS (bfs++.c)", val: BI_DATA.dequeued, color: "#7c3aed" },
-        { label: "Basic BFS (bfs_5.c)", val: BFS_DATA.dequeued, color: "#2563eb" },
-        { label: "Dynamic FF (19 total calls)", val: FF_DATA.totalDeq, color: "#0d9488" }
-      ];
-      const maxV = FF_DATA.totalDeq * 1.15;
-      const bw = 42;
-      const rowH = 68;
-      const H2 = 240;
-      let s = `<svg viewBox="0 0 ${W} ${H2}" width="100%" style="max-width:860px;display:block;margin:0 auto;">`;
-      items.forEach((it, idx) => {
-        const y = 34 + idx * rowH;
-        const w = Math.max(8, (it.val / maxV) * (W - 350));
-        s += `<text x="230" y="${y + 26}" text-anchor="end" font-size="12.5" font-weight="700" fill="currentColor">${it.label}</text>`;
-        s += `<rect x="244" y="${y + 4}" width="${w}" height="${bw}" rx="6" fill="${it.color}"/>`;
-        s += `<text x="${254 + w}" y="${y + 30}" font-size="13" font-weight="800" fill="currentColor">${it.val.toLocaleString()} dequeues</text>`;
-      });
-      s += `</svg>`;
-      $("cmp-bar-wrap").innerHTML = s;
+      for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (dist[i][j] > maxD) maxD = dist[i][j];
     }
-  }
 
-  function renderComparisonPage() {
-    const saveDeqPct = (((BFS_DATA.dequeued - BI_DATA.dequeued) / BFS_DATA.dequeued) * 100).toFixed(1);
-    const saveUniqPct = (((BFS_DATA.discovered - BI_DATA.uniq) / BFS_DATA.discovered) * 100).toFixed(1);
-
-    $("cmp-kpis").innerHTML = `
-      <div class="kpi-card">
-        <div class="label">Path Length (All 3)</div>
-        <div class="val">${BFS_DATA.steps} steps</div>
-        <div class="sub">Start (0,0) → End (12,12)</div>
-      </div>
-      <div class="kpi-card">
-        <div class="label">Bi-BFS Dequeue Savings</div>
-        <div class="val">-${saveDeqPct}%</div>
-        <div class="sub">${BFS_DATA.dequeued} → ${BI_DATA.dequeued} (met at (${BI_DATA.meet[0]},${BI_DATA.meet[1]}))</div>
-      </div>
-      <div class="kpi-card">
-        <div class="label">Bi-BFS Exploration Savings</div>
-        <div class="val">-${saveUniqPct}%</div>
-        <div class="sub">${BFS_DATA.discovered} → ${BI_DATA.uniq} cells (${TOTAL_OPEN} open total)</div>
-      </div>
-      <div class="kpi-card">
-        <div class="label">Dynamic FF Re-floods</div>
-        <div class="val">${FF_DATA.refloodCount} times</div>
-        <div class="sub">${FF_DATA.totalDeq.toLocaleString()} total dequeues · ${FF_DATA.knownWalls}/${TOTAL_WALLS} walls found</div>
-      </div>
-    `;
-
-    renderBarChart();
-
-    // Line chart: BFS vs Bi-BFS progress
-    const W = 560, H = 290, padL = 50, padR = 26, padT = 32, padB = 46;
-    const cw = W - padL - padR, ch = H - padT - padB;
-    const maxX = BFS_DATA.dequeued;
-    const maxY = TOTAL_OPEN + 4;
-    const sx = (x) => padL + (x / maxX) * cw;
-    const sy = (y) => padT + ch - (y / maxY) * ch;
-    const ptsBFS = BFS_DATA.curve.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ");
-    const ptsBI = BI_DATA.curve.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ");
-    const biLast = BI_DATA.curve[BI_DATA.curve.length - 1];
-    const bfsLast = BFS_DATA.curve[BFS_DATA.curve.length - 1];
-
-    let lSvg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:560px;display:block;margin:0 auto;">`;
-    for (let i = 0; i <= 4; i++) {
-      const yv = Math.round((maxY / 4) * i);
-      lSvg += `<line x1="${padL}" y1="${sy(yv)}" x2="${W - padR}" y2="${sy(yv)}" stroke="#cbd5e1" stroke-dasharray="4,4"/>`;
-      lSvg += `<text x="${padL - 8}" y="${sy(yv) + 4}" text-anchor="end" font-size="11" fill="#64748b">${yv}</text>`;
-    }
-    for (let i = 0; i <= 4; i++) {
-      const xv = Math.round((maxX / 4) * i);
-      lSvg += `<text x="${sx(xv)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="#64748b">${xv}</text>`;
-    }
-    lSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Cumulative Dequeues</text>`;
-    lSvg += `<polyline points="${ptsBFS}" fill="none" stroke="#2563eb" stroke-width="2.8"/>`;
-    lSvg += `<polyline points="${ptsBI}" fill="none" stroke="#7c3aed" stroke-width="2.8"/>`;
-    lSvg += `<circle cx="${sx(bfsLast[0])}" cy="${sy(bfsLast[1])}" r="5" fill="#2563eb"/>`;
-    lSvg += `<text x="${sx(bfsLast[0]) - 6}" y="${sy(bfsLast[1]) - 9}" text-anchor="end" font-size="11" font-weight="700" fill="#2563eb">(${bfsLast[0]}, ${bfsLast[1]})</text>`;
-    lSvg += `<circle cx="${sx(biLast[0])}" cy="${sy(biLast[1])}" r="5.5" fill="#facc15" stroke="#7c3aed" stroke-width="2"/>`;
-    lSvg += `<text x="${sx(biLast[0]) - 6}" y="${sy(biLast[1]) + 18}" text-anchor="end" font-size="11" font-weight="700" fill="#7c3aed">Met (${biLast[0]}, ${biLast[1]})</text>`;
-    lSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#2563eb"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Basic BFS</text>`;
-    lSvg += `<rect x="${padL + 115}" y="8" width="12" height="4" rx="2" fill="#7c3aed"/><text x="${padL + 133}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Bidirectional BFS</text>`;
-    lSvg += `</svg>`;
-    $("cmp-line-wrap").innerHTML = lSvg;
-
-    // Dynamic Flood Fill dist history & re-flood events
-    const fx = (s) => padL + (s / FF_DATA.steps) * cw;
-    const fy = (d) => padT + ch - (d / 26) * ch;
-    const ptsFF = FF_DATA.distHistory.map((h) => `${fx(h.step).toFixed(1)},${fy(h.dist).toFixed(1)}`).join(" ");
-    let fSvg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:560px;display:block;margin:0 auto;">`;
-    for (let v of [0, 6, 12, 18, 24]) {
-      fSvg += `<line x1="${padL}" y1="${fy(v)}" x2="${W - padR}" y2="${fy(v)}" stroke="#cbd5e1" stroke-dasharray="4,4"/>`;
-      fSvg += `<text x="${padL - 8}" y="${fy(v) + 4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`;
-    }
-    for (let s = 0; s <= 24; s += 6) {
-      fSvg += `<text x="${fx(s)}" y="${H - 24}" text-anchor="middle" font-size="11" fill="#64748b">${s}</text>`;
-    }
-    fSvg += `<text x="${padL + cw / 2}" y="${H - 6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Robot Steps</text>`;
-    fSvg += `<polyline points="${ptsFF}" fill="none" stroke="#0d9488" stroke-width="2.6"/>`;
-    FF_DATA.distHistory.forEach((h) => {
-      if (h.reflooded) {
-        fSvg += `<circle cx="${fx(h.step)}" cy="${fy(h.dist)}" r="4.5" fill="#f97316" stroke="#fff" stroke-width="1.2"/>`;
+    const prevCur = cur.slice();
+    for (let d = 0; d < 4; d++) {
+      const nr = cur[0] + dr[d], nc = cur[1] + dc[d];
+      if (nr >= 0 && nr < R && nc >= 0 && nc < C && dist[nr][nc] === dist[cur[0]][cur[1]] - 1) {
+        cur = [nr, nc];
+        steps++;
+        walked.push(cur.slice());
+        break;
       }
-    });
-    fSvg += `<rect x="${padL + 10}" y="8" width="12" height="4" rx="2" fill="#0d9488"/><text x="${padL + 28}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Est. Distance to Goal</text>`;
-    fSvg += `<circle cx="${padL + 190}" cy="10" r="4.5" fill="#f97316"/><text x="${padL + 200}" y="14" font-size="11.5" font-weight="600" fill="currentColor">Re-flood Trigger (${FF_DATA.refloodCount} total)</text>`;
-    fSvg += `</svg>`;
-    $("cmp-ff-wrap").innerHTML = fSvg;
+    }
 
-    // Spec Table
-    $("cmp-table").innerHTML = `
-      <thead>
-        <tr>
-          <th>Metric</th>
-          <th>Basic BFS (<code>bfs_5.c</code>)</th>
-          <th>Bidirectional BFS (<code>bfs++.c</code>)</th>
-          <th>Dynamic Flood Fill (<code>floodfill_6.c</code>)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr><td>Map Assumption</td><td>Full maze known upfront</td><td>Full maze known upfront</td><td>Starts unknown (<code>knownMaze = {0}</code>); senses while moving</td></tr>
-        <tr><td>Search Direction</td><td>Single-source: <code>(0,0) → (12,12)</code></td><td>Dual-source: start &amp; end expand simultaneously</td><td>Reverse field from <code>(12,12)</code></td></tr>
-        <tr><td>Direction Order</td><td>Down, Up, Right, Left</td><td>Up, Down, Left, Right</td><td>Down, Up, Right, Left</td></tr>
-        <tr><td>Queue Structure</td><td>Linked List (no <code>size</code>)</td><td>Linked List (with <code>size</code>)</td><td>Linked List (no <code>size</code>)</td></tr>
-        <tr><td>Stop Condition</td><td><code>break</code> when goal dequeued</td><td>Stops immediately when frontiers meet</td><td>Full grid per flood; outer loop stops at goal</td></tr>
-        <tr><td>Measured Steps</td><td><strong>${BFS_DATA.steps} steps</strong></td><td><strong>${BI_DATA.ans} steps</strong> (${BI_DATA.fromS} + ${BI_DATA.fromE})</td><td><strong>${FF_DATA.steps} steps</strong></td></tr>
-        <tr><td>Unique Cells Explored</td><td>${BFS_DATA.discovered} / ${TOTAL_OPEN}</td><td>${BI_DATA.uniq} / ${TOTAL_OPEN} (-${saveUniqPct}%)</td><td>${FF_DATA.initDeq} initial → ${FF_DATA.finalDisc} final reachable</td></tr>
-        <tr><td>Total Dequeues</td><td>${BFS_DATA.dequeued} (1 node left: <code>(10,10)</code>)</td><td>${BI_DATA.dequeued} (-${saveDeqPct}%)</td><td>${FF_DATA.totalDeq.toLocaleString()} cumulative (${FF_DATA.refloodCount} re-floods)</td></tr>
-        <tr><td>Added Key Functions</td><td><em>Baseline</em></td><td><code>expandLayer()</code></td><td><code>floodFill()</code>, <code>senseWalls()</code>, <code>printDistMap()</code></td></tr>
-      </tbody>
-    `;
+    if (reflooded) {
+      refloodEvents.push({
+        snapIdx: steps, refloodNum: refloodCount,
+        label: `#${refloodCount} S${steps} (${newWalls.map(w => w[0]+","+w[1]).join(" ")})`,
+        walls: newWalls.slice(), deq: floodDeq
+      });
+    }
+
+    const wallTxt = newWalls.map(w => `(${w[0]},${w[1]})`).join(", ");
+    snaps.push({
+      step: steps, cur: cur.slice(), prevCur,
+      known: clone2D(known), dist: clone2D(dist), prevDist,
+      newWalls, changedCells,
+      reflooded, isInit: false, refloodCount, floodDeq, maxD,
+      totalDeq, knownWalls: countKnownWalls(), walked: walked.map(x => x.slice()),
+      msg: reflooded
+        ? `At (${prevCur[0]},${prevCur[1]}), sensed wall ${wallTxt} → Re-flood #${refloodCount} (${floodDeq} dequeues, ${changedCells.length} dist cell changed) → moved to (${cur[0]},${cur[1]})`
+        : `At (${prevCur[0]},${prevCur[1]}), no new walls → moved downhill to (${cur[0]},${cur[1]}), dist=${dist[cur[0]][cur[1]]}`
+    });
+  }
+  return { snaps, refloodEvents };
+}
+
+/* ==================== RUN SIMULATIONS ==================== */
+const basicData = simulateBasicBFS();
+const dsData = simulateDoubleSourceBFS();
+const ffData = simulateFloodFill();
+
+/* ==================== BUILD DOM GRIDS ==================== */
+function makeGrid(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  const cells = [];
+  for (let r = 0; r < R; r++) {
+    const row = [];
+    for (let c = 0; c < C; c++) {
+      const div = document.createElement("div");
+      div.className = "cell";
+      div.dataset.r = r;
+      div.dataset.c = c;
+      if (r === START[0] && c === START[1]) { div.classList.add("is-start"); div.dataset.tag = "S"; }
+      if (r === END[0] && c === END[1]) { div.classList.add("is-end"); div.dataset.tag = "E"; }
+      el.appendChild(div);
+      row.push(div);
+    }
+    cells.push(row);
+  }
+  return cells;
+}
+
+function makeMatrixGrid(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  const corner = document.createElement("div");
+  corner.className = "mat-hdr";
+  corner.textContent = "r\\c";
+  el.appendChild(corner);
+  for (let c = 0; c < C; c++) {
+    const h = document.createElement("div");
+    h.className = "mat-hdr";
+    h.textContent = c;
+    el.appendChild(h);
+  }
+  const cells = [];
+  for (let r = 0; r < R; r++) {
+    const rh = document.createElement("div");
+    rh.className = "mat-hdr";
+    rh.textContent = r;
+    el.appendChild(rh);
+    const row = [];
+    for (let c = 0; c < C; c++) {
+      const div = document.createElement("div");
+      div.className = "mat-cell";
+      div.dataset.r = r;
+      div.dataset.c = c;
+      el.appendChild(div);
+      row.push(div);
+    }
+    cells.push(row);
+  }
+  return cells;
+}
+
+const p1Cells = makeGrid("p1-grid");
+const p2Cells = makeGrid("p2-grid");
+const p3Cells = makeGrid("p3-grid");
+const p3KnownCells = makeMatrixGrid("p3-known-mat");
+const p3DistCells = makeMatrixGrid("p3-dist-mat");
+
+/* ==================== RENDER PAGE 1: BASIC BFS ==================== */
+let p1Idx = 0, p1Timer = null;
+function renderP1() {
+  const snap = basicData.snaps[p1Idx];
+  const showDist = document.getElementById("p1-show-dist").checked;
+  const showPath = document.getElementById("p1-show-path").checked;
+  const qSet = new Set(snap.q.map(([r, c]) => keyRC(r, c)));
+  const pathSet = new Set(snap.found ? basicData.path.map(([r, c]) => keyRC(r, c)) : []);
+
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const el = p1Cells[r][c];
+      el.className = "cell";
+      if (r === START[0] && c === START[1]) el.classList.add("is-start");
+      if (r === END[0] && c === END[1]) el.classList.add("is-end");
+      if (MAZE[r][c] === 1) {
+        el.classList.add("wall");
+        el.style.background = "";
+        el.textContent = "";
+      } else {
+        const d = snap.dist[r][c];
+        el.style.background = d >= 0 ? distBg(d, basicData.maxD, false) : "#ffffff";
+        el.textContent = (showDist && d >= 0) ? d : "";
+        el.style.color = "#0f172a";
+        if (qSet.has(keyRC(r, c))) el.classList.add("in-q");
+        if (snap.cur && snap.cur[0] === r && snap.cur[1] === c) el.classList.add("is-cur");
+        if (showPath && snap.found && pathSet.has(keyRC(r, c))) el.classList.add("on-path");
+      }
+    }
+  }
+  drawPathSvg(document.getElementById("p1-svg"), (showPath && snap.found) ? basicData.path : null, "#ea580c");
+
+  document.getElementById("p1-step-lbl").textContent = `Step ${p1Idx} / ${basicData.snaps.length - 1}`;
+  document.getElementById("p1-slider").value = p1Idx;
+  document.getElementById("p1-st-deq").textContent = snap.deq;
+  document.getElementById("p1-st-disc").textContent = snap.disc;
+  document.getElementById("p1-st-qlen").textContent = snap.q.length;
+  document.getElementById("p1-st-dist").textContent = snap.cur ? snap.dist[snap.cur[0]][snap.cur[1]] : 0;
+  document.getElementById("p1-st-ans").textContent = snap.found ? snap.dist[END[0]][END[1]] : "-";
+
+  const msgEl = document.getElementById("p1-msg");
+  msgEl.textContent = snap.msg;
+  msgEl.className = "msg-bar" + (snap.found ? " ok" : "");
+
+  document.getElementById("p1-q-count").textContent = `${snap.q.length} item${snap.q.length === 1 ? "" : "s"}`;
+  const pillsEl = document.getElementById("p1-q-pills");
+  pillsEl.innerHTML = snap.q.length
+    ? snap.q.map(([r, c], i) => `<span class="pill${i === 0 ? " pill-front" : ""}">(${r},${c})</span>`).join("")
+    : `<span style="font-size:0.76rem;color:#64748b;">(empty)</span>`;
+}
+function stopP1() { if (p1Timer) { clearInterval(p1Timer); p1Timer = null; } document.getElementById("p1-play").textContent = "Play"; }
+document.getElementById("p1-play").onclick = () => {
+  if (p1Timer) { stopP1(); return; }
+  if (p1Idx >= basicData.snaps.length - 1) p1Idx = 0;
+  document.getElementById("p1-play").textContent = "Pause";
+  p1Timer = setInterval(() => {
+    if (p1Idx < basicData.snaps.length - 1) { p1Idx++; renderP1(); } else stopP1();
+  }, Number(document.getElementById("p1-speed").value));
+};
+document.getElementById("p1-prev").onclick = () => { stopP1(); if (p1Idx > 0) { p1Idx--; renderP1(); } };
+document.getElementById("p1-next").onclick = () => { stopP1(); if (p1Idx < basicData.snaps.length - 1) { p1Idx++; renderP1(); } };
+document.getElementById("p1-end").onclick = () => { stopP1(); p1Idx = basicData.snaps.length - 1; renderP1(); };
+document.getElementById("p1-reset").onclick = () => { stopP1(); p1Idx = 0; renderP1(); };
+document.getElementById("p1-slider").oninput = e => { stopP1(); p1Idx = Number(e.target.value); renderP1(); };
+document.getElementById("p1-show-dist").onchange = renderP1;
+document.getElementById("p1-show-path").onchange = renderP1;
+
+/* ==================== RENDER PAGE 2: DOUBLE SOURCE BFS ==================== */
+let p2Idx = 0, p2Timer = null;
+function renderP2() {
+  const snap = dsData.snaps[p2Idx];
+  const showDist = document.getElementById("p2-show-dist").checked;
+  const showPath = document.getElementById("p2-show-path").checked;
+  const qsSet = new Set(snap.qS.map(([r, c]) => keyRC(r, c)));
+  const qeSet = new Set(snap.qE.map(([r, c]) => keyRC(r, c)));
+
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const el = p2Cells[r][c];
+      el.className = "cell";
+      if (r === START[0] && c === START[1]) el.classList.add("is-start");
+      if (r === END[0] && c === END[1]) el.classList.add("is-end");
+      if (MAZE[r][c] === 1) { el.classList.add("wall"); el.style.background = ""; el.textContent = ""; continue; }
+      const ds = snap.distS[r][c], de = snap.distE[r][c];
+      const isMeet = snap.meet && snap.meet[0] === r && snap.meet[1] === c;
+      if (isMeet) {
+        el.classList.add("is-meet");
+        el.textContent = "M";
+        el.style.background = "";
+      } else if (ds >= 0) {
+        el.style.background = distBg(ds, 14, false);
+        el.textContent = showDist ? ds : "";
+        el.style.color = "#0f172a";
+      } else if (de >= 0) {
+        el.style.background = distBg(de, 14, true);
+        el.textContent = showDist ? de : "";
+        el.style.color = "#0f172a";
+      } else {
+        el.style.background = "#ffffff";
+        el.textContent = "";
+      }
+      if (qsSet.has(keyRC(r, c))) el.classList.add("in-qs");
+      if (qeSet.has(keyRC(r, c))) el.classList.add("in-qe");
+    }
+  }
+  drawPathSvg(document.getElementById("p2-svg"), (showPath && snap.ans !== -1) ? dsData.path : null, "#16a34a");
+
+  document.getElementById("p2-step-lbl").textContent = `Layer ${p2Idx} / ${dsData.snaps.length - 1}`;
+  document.getElementById("p2-slider").value = p2Idx;
+  document.getElementById("p2-st-layer").textContent = snap.layer;
+  document.getElementById("p2-st-deq").textContent = snap.deqS + snap.deqE;
+  document.getElementById("p2-st-deqs").textContent = `${snap.deqS} / ${snap.deqE}`;
+  document.getElementById("p2-st-uniq").textContent = snap.uniq;
+  document.getElementById("p2-st-ans").textContent = snap.ans !== -1 ? snap.ans : "-";
+
+  const msgEl = document.getElementById("p2-msg");
+  msgEl.textContent = snap.msg;
+  msgEl.className = "msg-bar" + (snap.ans !== -1 ? " ok" : "");
+
+  document.getElementById("p2-qs-count").textContent = `${snap.qS.length} item${snap.qS.length === 1 ? "" : "s"}`;
+  document.getElementById("p2-qe-count").textContent = `${snap.qE.length} item${snap.qE.length === 1 ? "" : "s"}`;
+  document.getElementById("p2-qs-pills").innerHTML = snap.qS.length
+    ? snap.qS.map(([r, c], i) => `<span class="pill${i === 0 ? " pill-front" : ""}">(${r},${c})</span>`).join("")
+    : `<span style="font-size:0.76rem;color:#64748b;">(empty)</span>`;
+  document.getElementById("p2-qe-pills").innerHTML = snap.qE.length
+    ? snap.qE.map(([r, c], i) => `<span class="pill pill-end${i === 0 ? " pill-front" : ""}">(${r},${c})</span>`).join("")
+    : `<span style="font-size:0.76rem;color:#64748b;">(empty)</span>`;
+}
+function stopP2() { if (p2Timer) { clearInterval(p2Timer); p2Timer = null; } document.getElementById("p2-play").textContent = "Play"; }
+document.getElementById("p2-play").onclick = () => {
+  if (p2Timer) { stopP2(); return; }
+  if (p2Idx >= dsData.snaps.length - 1) p2Idx = 0;
+  document.getElementById("p2-play").textContent = "Pause";
+  p2Timer = setInterval(() => {
+    if (p2Idx < dsData.snaps.length - 1) { p2Idx++; renderP2(); } else stopP2();
+  }, Number(document.getElementById("p2-speed").value));
+};
+document.getElementById("p2-prev").onclick = () => { stopP2(); if (p2Idx > 0) { p2Idx--; renderP2(); } };
+document.getElementById("p2-next").onclick = () => { stopP2(); if (p2Idx < dsData.snaps.length - 1) { p2Idx++; renderP2(); } };
+document.getElementById("p2-end").onclick = () => { stopP2(); p2Idx = dsData.snaps.length - 1; renderP2(); };
+document.getElementById("p2-reset").onclick = () => { stopP2(); p2Idx = 0; renderP2(); };
+document.getElementById("p2-slider").oninput = e => { stopP2(); p2Idx = Number(e.target.value); renderP2(); };
+document.getElementById("p2-show-dist").onchange = renderP2;
+document.getElementById("p2-show-path").onchange = renderP2;
+
+/* ==================== RENDER PAGE 3: DYNAMIC FLOOD FILL ==================== */
+let p3Idx = 0, p3Playing = false, p3PlayTimer = null, p3WaveRaf = null, p3WaveLayer = null;
+let p3HoverRC = null;
+
+function cancelP3Wave() {
+  if (p3WaveRaf !== null) { cancelAnimationFrame(p3WaveRaf); p3WaveRaf = null; }
+  p3WaveLayer = null;
+}
+function stopP3() {
+  p3Playing = false;
+  cancelP3Wave();
+  if (p3PlayTimer) { clearTimeout(p3PlayTimer); p3PlayTimer = null; }
+  document.getElementById("p3-play").textContent = "Play";
+  renderP3(null);
+}
+
+function updateHoverInfo(rc) {
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const on = rc && rc[0] === r && rc[1] === c;
+      p3Cells[r][c].classList.toggle("ff-hover", !!on);
+      p3KnownCells[r][c].classList.toggle("ff-hover", !!on);
+      p3DistCells[r][c].classList.toggle("ff-hover", !!on);
+    }
+  }
+  const detail = document.getElementById("p3-hover-detail");
+  if (!rc) { detail.innerHTML = ""; return; }
+  const [r, c] = rc;
+  const snap = ffData.snaps[p3Idx];
+  const rm = MAZE[r][c], km = snap.known[r][c], d = snap.dist[r][c];
+  const prevD = snap.prevDist ? snap.prevDist[r][c] : null;
+  let sym = d === -1 ? "." : String(d);
+  if (r === snap.cur[0] && c === snap.cur[1]) sym = "@";
+  else if (km === 1) sym = "#";
+  const chgTxt = (prevD !== null && prevD !== d) ? ` <span style="color:#ea580c;font-weight:800;">(was ${prevD} → ${d})</span>` : "";
+  detail.innerHTML = `<b>(${r},${c})</b> · realMaze=<b>${rm}</b> · knownMaze=<b>${km}</b> · dist=<b>${d}</b>${chgTxt} · printDistMap='<b>${sym}</b>'`;
+}
+
+function bindHoverSync(cells) {
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      cells[r][c].addEventListener("mouseenter", () => { p3HoverRC = [r, c]; updateHoverInfo(p3HoverRC); });
+      cells[r][c].addEventListener("mouseleave", () => { p3HoverRC = null; updateHoverInfo(null); });
+    }
+  }
+}
+bindHoverSync(p3Cells);
+bindHoverSync(p3KnownCells);
+bindHoverSync(p3DistCells);
+
+function renderP3(waveLayer) {
+  const snap = ffData.snaps[p3Idx];
+  const showPath = document.getElementById("p3-show-path").checked;
+  const showHidden = document.getElementById("p3-show-hidden").checked;
+  const newWallSet = new Set(snap.newWalls.map(([r, c]) => keyRC(r, c)));
+  const changedSet = new Set(snap.changedCells.map(([r, c]) => keyRC(r, c)));
+  const inWave = waveLayer !== null && waveLayer !== undefined;
+  const maxD = Math.max(1, snap.maxD || 24);
+
+  for (let r = 0; r < R; r++) {
+    for (let c = 0; c < C; c++) {
+      const k = keyRC(r, c);
+      const isRobot = snap.cur[0] === r && snap.cur[1] === c;
+      const isStart = r === START[0] && c === START[1];
+      const isEnd = r === END[0] && c === END[1];
+      const isKnownWall = snap.known[r][c] === 1;
+      const isNewWall = newWallSet.has(k);
+      const isHiddenWall = !isKnownWall && MAZE[r][c] === 1;
+      const isChanged = changedSet.has(k);
+      const d = snap.dist[r][c];
+
+      /* 1. Visual Maze Cell */
+      const mc = p3Cells[r][c];
+      mc.className = "cell";
+      if (isStart) mc.classList.add("is-start");
+      if (isEnd) mc.classList.add("is-end");
+      if (isNewWall) {
+        mc.classList.add("wall-new");
+        mc.style.background = "";
+        mc.style.color = "#fff";
+        mc.textContent = "!";
+      } else if (isKnownWall) {
+        mc.classList.add("wall");
+        mc.style.background = "";
+        mc.textContent = "";
+      } else if (isRobot && !inWave) {
+        mc.classList.add("is-robot");
+        mc.textContent = "@";
+        mc.style.background = "";
+      } else {
+        if (inWave) {
+          if (d === waveLayer) {
+            mc.classList.add("wave-front");
+            mc.style.background = "";
+            mc.textContent = d;
+          } else if (d > waveLayer || d < 0) {
+            mc.classList.add("wave-reset");
+            mc.style.background = "";
+            mc.textContent = "";
+          } else {
+            mc.style.background = distBgTeal(d, maxD);
+            mc.style.color = "#0f172a";
+            mc.textContent = d;
+          }
+        } else if (isHiddenWall && showHidden) {
+          mc.classList.add("wall-unknown");
+          mc.style.background = "";
+          mc.style.color = "#475569";
+          mc.textContent = d >= 0 ? d : "";
+        } else {
+          mc.style.background = d >= 0 ? distBgTeal(d, maxD) : "#f8fafc";
+          mc.style.color = "#0f172a";
+          mc.textContent = d >= 0 ? d : "";
+        }
+        if (isRobot && inWave) {
+          mc.style.boxShadow = "inset 0 0 0 2.5px #16a34a";
+        }
+      }
+
+      /* 2. knownMaze[13][13] Matrix Cell */
+      const kc = p3KnownCells[r][c];
+      kc.className = "mat-cell";
+      if (isNewWall) {
+        kc.classList.add("mat-k1-new");
+        kc.textContent = "1";
+      } else if (isKnownWall) {
+        kc.classList.add("mat-k1");
+        kc.textContent = "1";
+      } else if (isHiddenWall && showHidden) {
+        kc.classList.add("mat-k0-hid");
+        kc.textContent = "0";
+      } else {
+        kc.classList.add("mat-k0");
+        kc.textContent = "0";
+      }
+      if (isRobot) kc.classList.add("mat-robot");
+      else if (isEnd && !isKnownWall) kc.classList.add("mat-end-mark");
+
+      /* 3. dist[13][13] Matrix Cell */
+      const dcEl = p3DistCells[r][c];
+      dcEl.className = "mat-cell";
+      dcEl.style.background = "";
+      dcEl.style.color = "";
+      if (isNewWall) {
+        dcEl.classList.add("mat-d-new");
+        dcEl.textContent = "-1";
+      } else if (isKnownWall) {
+        dcEl.classList.add("mat-d-wall");
+        dcEl.textContent = "-1";
+      } else if (inWave) {
+        if (d === waveLayer) {
+          dcEl.classList.add("mat-d-wave");
+          dcEl.textContent = d;
+        } else if (d > waveLayer || d < 0) {
+          dcEl.classList.add("mat-d-reset");
+          dcEl.textContent = "-1";
+        } else {
+          dcEl.style.background = distBgTeal(d, maxD);
+          dcEl.style.color = "#0f172a";
+          dcEl.textContent = d;
+        }
+      } else if (d < 0) {
+        dcEl.classList.add("mat-d-wall");
+        dcEl.textContent = "-1";
+      } else {
+        dcEl.style.background = distBgTeal(d, maxD);
+        dcEl.style.color = "#0f172a";
+        dcEl.textContent = d;
+      }
+      if (isChanged && !isNewWall) dcEl.classList.add("mat-d-chg");
+      if (isRobot) dcEl.classList.add("mat-robot");
+      else if (isEnd && !isKnownWall) dcEl.classList.add("mat-end-mark");
+    }
   }
 
-  // ==================== Code Viewers ====================
-  function showExtFile(fileKey) {
-    state.extFile = fileKey;
-    document.querySelectorAll("#ext-file-tabs button").forEach((b) => {
-      b.classList.toggle("primary", b.dataset.file === fileKey);
-    });
-    $("p2-code-view").innerHTML = highlightC(EXT_FILES[fileKey].code);
+  drawPathSvg(document.getElementById("p3-svg"), showPath ? snap.walked : null, "#ea580c");
+
+  document.getElementById("p3-step-lbl").textContent = `Step ${p3Idx} / ${ffData.snaps.length - 1}`;
+  document.getElementById("p3-slider").value = p3Idx;
+  document.getElementById("p3-st-step").textContent = snap.step;
+  document.getElementById("p3-st-reflood").textContent = snap.refloodCount;
+  document.getElementById("p3-st-walls").textContent = `${snap.knownWalls} / ${TOTAL_REAL_WALLS}`;
+  document.getElementById("p3-st-pos").textContent = `(${snap.cur[0]},${snap.cur[1]})`;
+  document.getElementById("p3-st-dcur").textContent = snap.dist[snap.cur[0]][snap.cur[1]];
+  document.getElementById("p3-st-deq").textContent = snap.totalDeq.toLocaleString();
+
+  document.getElementById("p3-maze-sub").textContent = `cur = (${snap.cur[0]},${snap.cur[1]}) · walked ${snap.step}`;
+  document.getElementById("p3-known-sub").textContent = `${snap.knownWalls} known · ${TOTAL_REAL_WALLS - snap.knownWalls} hidden`;
+  document.getElementById("p3-dist-sub").textContent = snap.reflooded
+    ? (snap.isInit ? `Initial flood · ${snap.floodDeq} deq` : `Re-flood #${snap.refloodCount} · ${snap.floodDeq} deq`)
+    : `No re-flood · maxD = ${snap.maxD}`;
+
+  const bar = document.getElementById("p3-status-bar");
+  const isDone = p3Idx === ffData.snaps.length - 1;
+  bar.className = "ff-status-bar" + (isDone ? " ok" : snap.reflooded && !snap.isInit ? " reflood" : "");
+  document.getElementById("p3-msg").textContent = snap.msg + (isDone ? " — Arrived at (12,12)!" : "");
+
+  const waveLbl = document.getElementById("p3-wave-lbl");
+  const waveFill = document.getElementById("p3-wave-fill");
+  if (inWave) {
+    const pct = Math.min(100, Math.round((waveLayer / maxD) * 100));
+    waveLbl.textContent = `${snap.isInit ? "Init Flood" : "Re-flood #" + snap.refloodCount} · d=${Math.min(waveLayer, maxD)}/${maxD}`;
+    waveFill.style.width = pct + "%";
+  } else if (snap.reflooded) {
+    waveLbl.textContent = `${snap.isInit ? "Init Flood" : "Re-flood #" + snap.refloodCount} · done (${snap.floodDeq} deq)`;
+    waveFill.style.width = "100%";
+  } else {
+    waveLbl.textContent = "No re-flood on this step";
+    waveFill.style.width = "0%";
   }
 
-  // ==================== Events ====================
-  $("theme-toggle").addEventListener("click", () => {
-    const html = document.documentElement;
-    const dark = html.getAttribute("data-theme") === "dark";
-    html.setAttribute("data-theme", dark ? "light" : "dark");
-    $("theme-toggle").textContent = dark ? "Dark Mode" : "Light Mode";
+  document.getElementById("p3-replay-wave").disabled = !snap.reflooded;
+
+  document.querySelectorAll("#p3-rf-chips .rf-chip").forEach(ch => {
+    ch.classList.toggle("active", Number(ch.dataset.snap) === p3Idx);
   });
 
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      $("panel-" + btn.dataset.tab).classList.add("active");
-      if (btn.dataset.tab === "p1") renderBFS(state.bfsStep);
-      if (btn.dataset.tab === "p2") renderExt(state.extStep);
+  if (p3HoverRC) updateHoverInfo(p3HoverRC);
+}
+
+function playP3Wave(msPerLayer, onComplete) {
+  cancelP3Wave();
+  const snap = ffData.snaps[p3Idx];
+  if (!snap.reflooded || msPerLayer <= 0) {
+    renderP3(null);
+    if (onComplete) onComplete();
+    return;
+  }
+  const maxD = snap.maxD || 24;
+  const startT = performance.now();
+  function tick(now) {
+    const layer = Math.floor((now - startT) / msPerLayer);
+    if (layer <= maxD) {
+      p3WaveLayer = layer;
+      renderP3(layer);
+      p3WaveRaf = requestAnimationFrame(tick);
+    } else {
+      p3WaveRaf = null;
+      p3WaveLayer = null;
+      renderP3(null);
+      if (onComplete) onComplete();
+    }
+  }
+  p3WaveRaf = requestAnimationFrame(tick);
+}
+
+function buildP3Chips() {
+  const wrap = document.getElementById("p3-rf-chips");
+  wrap.innerHTML = ffData.refloodEvents.map(ev =>
+    `<button class="rf-chip${ev.refloodNum === 0 ? " init" : ""}" data-snap="${ev.snapIdx}">${ev.label}</button>`
+  ).join("");
+  wrap.querySelectorAll(".rf-chip").forEach(btn => {
+    btn.onclick = () => {
+      stopP3();
+      p3Idx = Number(btn.dataset.snap);
+      const waveMs = Number(document.getElementById("p3-wave-spd").value);
+      if (waveMs > 0) playP3Wave(waveMs); else renderP3(null);
+    };
+  });
+}
+buildP3Chips();
+
+function scheduleP3Next() {
+  if (!p3Playing) return;
+  if (p3Idx >= ffData.snaps.length - 1) { stopP3(); return; }
+  const stepMs = Number(document.getElementById("p3-speed").value);
+  const waveMs = Number(document.getElementById("p3-wave-spd").value);
+  p3PlayTimer = setTimeout(() => {
+    if (!p3Playing) return;
+    p3Idx++;
+    const snap = ffData.snaps[p3Idx];
+    if (snap.reflooded && waveMs > 0) {
+      playP3Wave(waveMs, () => {
+        if (p3Playing) scheduleP3Next();
+      });
+    } else {
+      renderP3(null);
+      scheduleP3Next();
+    }
+  }, stepMs);
+}
+
+document.getElementById("p3-play").onclick = () => {
+  if (p3Playing) { stopP3(); return; }
+  if (p3Idx >= ffData.snaps.length - 1) p3Idx = 0;
+  p3Playing = true;
+  document.getElementById("p3-play").textContent = "Pause";
+  const waveMs = Number(document.getElementById("p3-wave-spd").value);
+  if (p3Idx === 0 && waveMs > 0) {
+    playP3Wave(waveMs, () => scheduleP3Next());
+  } else {
+    renderP3(null);
+    scheduleP3Next();
+  }
+};
+document.getElementById("p3-prev").onclick = () => { stopP3(); if (p3Idx > 0) { p3Idx--; renderP3(null); } };
+document.getElementById("p3-next").onclick = () => {
+  stopP3();
+  if (p3Idx < ffData.snaps.length - 1) {
+    p3Idx++;
+    const waveMs = Number(document.getElementById("p3-wave-spd").value);
+    if (ffData.snaps[p3Idx].reflooded && waveMs > 0) playP3Wave(waveMs);
+    else renderP3(null);
+  }
+};
+document.getElementById("p3-end").onclick = () => { stopP3(); p3Idx = ffData.snaps.length - 1; renderP3(null); };
+document.getElementById("p3-reset").onclick = () => { stopP3(); p3Idx = 0; renderP3(null); };
+document.getElementById("p3-replay-wave").onclick = () => {
+  if (!ffData.snaps[p3Idx].reflooded) return;
+  p3Playing = false;
+  if (p3PlayTimer) { clearTimeout(p3PlayTimer); p3PlayTimer = null; }
+  document.getElementById("p3-play").textContent = "Play";
+  const selected = Number(document.getElementById("p3-wave-spd").value);
+  playP3Wave(selected > 0 ? selected : 20);
+};
+document.getElementById("p3-slider").oninput = e => { stopP3(); p3Idx = Number(e.target.value); renderP3(null); };
+document.getElementById("p3-show-path").onchange = () => renderP3(p3WaveLayer);
+document.getElementById("p3-show-hidden").onchange = () => renderP3(p3WaveLayer);
+
+/* ==================== CODE VIEWERS, COPY & DOWNLOAD ==================== */
+function bindCodeCard(prefix, src, filename, suffix) {
+  document.getElementById(prefix + "-code").innerHTML = highlightC(src);
+  document.getElementById(prefix + "-code-meta").textContent = `Lines: ${src.split("\n").length} · ${suffix}`;
+  document.getElementById(prefix + "-copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(src);
+      showToast(`Copied ${filename} source code`);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = src; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); ta.remove();
+      showToast(`Copied ${filename} source code`);
+    }
+  };
+  document.getElementById(prefix + "-download").onclick = () => {
+    const blob = new Blob([src], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Downloaded ${filename}`);
+  };
+}
+bindCodeCard("p1", BFS_SRC, "bfs_6.c", "13×13 maze · Start (0,0) → End (12,12)");
+bindCodeCard("p2", DSBFS_SRC, "double_source_bfs.c", "Dual-Source · Meet at (6,5)");
+bindCodeCard("p3", FF_SRC, "floodfill_7.c", "Dynamic Re-flood · 18 Re-floods · 3,040 Dequeues");
+
+/* ==================== PAGE 4: COMPARISON CHARTS ==================== */
+function drawBarChart(mode) {
+  const svg = document.getElementById("chart-bar");
+  const W = 920, H = 300, padL = 70, padR = 30, padT = 36, padB = 58;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const cats = mode === "single"
+    ? [
+        { lbl: "Basic BFS (bfs_6.c)", vals: [74, 75, 24] },
+        { lbl: "Double Source BFS", vals: [59, 65, 24] },
+        { lbl: "Dynamic FF (1 Final Flood)", vals: [151, 151, 24] }
+      ]
+    : [
+        { lbl: "Basic BFS (bfs_6.c)", vals: [74] },
+        { lbl: "Double Source BFS", vals: [59] },
+        { lbl: "Dynamic FF (floodfill_7.c · 19 floods)", vals: [3040] }
+      ];
+  const series = mode === "single"
+    ? [{ name: "Dequeues", color: "#2563eb" }, { name: "Explored Cells", color: "#0f766e" }, { name: "Path Steps", color: "#ea580c" }]
+    : [{ name: "Cumulative Total Dequeues", color: "#7c3aed" }];
+  const maxVal = mode === "single" ? 170 : 3400;
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const v = Math.round((maxVal * i) / 4);
+    const y = padT + ch - (ch * i) / 4;
+    out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="4,4"/>`;
+    out += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`;
+  }
+  const groupW = cw / cats.length;
+  cats.forEach((cat, gi) => {
+    const bw = mode === "single" ? 44 : 110;
+    const gap = mode === "single" ? 10 : 0;
+    const totalW = cat.vals.length * bw + (cat.vals.length - 1) * gap;
+    const x0 = padL + gi * groupW + (groupW - totalW) / 2;
+    cat.vals.forEach((v, si) => {
+      const h = (v / maxVal) * ch;
+      const x = x0 + si * (bw + gap);
+      const y = padT + ch - h;
+      out += `<rect x="${x}" y="${y}" width="${bw}" height="${h}" rx="5" fill="${series[si].color}"/>`;
+      out += `<text x="${x + bw / 2}" y="${y - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">${v.toLocaleString()}</text>`;
     });
+    out += `<text x="${padL + gi * groupW + groupW / 2}" y="${H - 22}" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">${cat.lbl}</text>`;
   });
-
-  // Page 1 controls
-  const stopBFS = () => { if (state.bfsTimer) { clearInterval(state.bfsTimer); state.bfsTimer = null; } $("bfs-play").textContent = "Play"; };
-  $("bfs-play").addEventListener("click", () => {
-    if (state.bfsTimer) { stopBFS(); return; }
-    if (state.bfsStep >= BFS_DATA.snaps.length - 1) renderBFS(0);
-    $("bfs-play").textContent = "Pause";
-    state.bfsTimer = setInterval(() => {
-      if (state.bfsStep >= BFS_DATA.snaps.length - 1) { stopBFS(); return; }
-      renderBFS(state.bfsStep + 1);
-    }, Number($("bfs-speed").value));
+  let lx = padL;
+  series.forEach(s => {
+    out += `<rect x="${lx}" y="10" width="12" height="12" rx="3" fill="${s.color}"/>`;
+    out += `<text x="${lx + 17}" y="20" font-size="11.5" font-weight="600" fill="#334155">${s.name}</text>`;
+    lx += s.name.length * 7.2 + 46;
   });
-  $("bfs-speed").addEventListener("change", () => { if (state.bfsTimer) { stopBFS(); $("bfs-play").click(); } });
-  $("bfs-prev").addEventListener("click", () => { stopBFS(); renderBFS(state.bfsStep - 1); });
-  $("bfs-next").addEventListener("click", () => { stopBFS(); renderBFS(state.bfsStep + 1); });
-  $("bfs-reset").addEventListener("click", () => { stopBFS(); renderBFS(0); });
-  $("bfs-end").addEventListener("click", () => { stopBFS(); renderBFS(BFS_DATA.snaps.length - 1); });
-  $("bfs-slider").addEventListener("input", (e) => { stopBFS(); renderBFS(Number(e.target.value)); });
-  ["bfs-opt-dist", "bfs-opt-path"].forEach((id) => $(id).addEventListener("change", () => renderBFS(state.bfsStep)));
+  svg.innerHTML = out;
+}
+document.getElementById("chart-mode-single").onclick = () => {
+  document.getElementById("chart-mode-single").className = "btn btn-primary";
+  document.getElementById("chart-mode-cum").className = "btn";
+  drawBarChart("single");
+};
+document.getElementById("chart-mode-cum").onclick = () => {
+  document.getElementById("chart-mode-cum").className = "btn btn-primary";
+  document.getElementById("chart-mode-single").className = "btn";
+  drawBarChart("cum");
+};
 
-  $("p1-copy").addEventListener("click", () => copyWithFeedback($("p1-copy"), RAW_BFS, "Copy Source"));
-  $("p1-dl").addEventListener("click", () => downloadText("bfs_5.c", RAW_BFS));
-
-  // Page 2 controls
-  const extMax = Math.max(FF_DATA.snaps.length - 1, BI_DATA.snaps.length - 1);
-  const stopExt = () => { if (state.extTimer) { clearInterval(state.extTimer); state.extTimer = null; } $("ext-play").textContent = "Play"; };
-  $("ext-play").addEventListener("click", () => {
-    if (state.extTimer) { stopExt(); return; }
-    if (state.extStep >= extMax) renderExt(0);
-    $("ext-play").textContent = "Pause";
-    state.extTimer = setInterval(() => {
-      if (state.extStep >= extMax) { stopExt(); return; }
-      renderExt(state.extStep + 1);
-    }, Number($("ext-speed").value));
+function drawLineChart() {
+  const svg = document.getElementById("chart-line");
+  const W = 460, H = 280, padL = 48, padR = 20, padT = 36, padB = 40;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const maxX = 75, maxY = 80;
+  const sx = x => padL + (x / maxX) * cw;
+  const sy = y => padT + ch - (y / maxY) * ch;
+  let out = "";
+  for (let i = 0; i <= 4; i++) {
+    const yv = i * 20;
+    out += `<line x1="${padL}" y1="${sy(yv)}" x2="${W - padR}" y2="${sy(yv)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    out += `<text x="${padL - 6}" y="${sy(yv) + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${yv}</text>`;
+  }
+  [0, 20, 40, 60, 74].forEach(xv => {
+    out += `<text x="${sx(xv)}" y="${H - 18}" text-anchor="middle" font-size="10.5" fill="#64748b">${xv}</text>`;
   });
-  $("ext-speed").addEventListener("change", () => { if (state.extTimer) { stopExt(); $("ext-play").click(); } });
-  $("ext-prev").addEventListener("click", () => { stopExt(); renderExt(state.extStep - 1); });
-  $("ext-next").addEventListener("click", () => { stopExt(); renderExt(state.extStep + 1); });
-  $("ext-reset").addEventListener("click", () => { stopExt(); renderExt(0); });
-  $("ext-end").addEventListener("click", () => { stopExt(); renderExt(extMax); });
-  $("ext-slider").addEventListener("input", (e) => { stopExt(); renderExt(Number(e.target.value)); });
-  ["ext-opt-dist", "ext-opt-path", "ext-opt-hidden"].forEach((id) => $(id).addEventListener("change", () => renderExt(state.extStep)));
+  out += `<text x="${padL + cw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="#475569">Cumulative Dequeues</text>`;
+  const p1d = basicData.snaps.map((s, i) => `${i === 0 ? "M" : "L"}${sx(s.deq).toFixed(1)},${sy(s.disc).toFixed(1)}`).join(" ");
+  const p2d = dsData.snaps.map((s, i) => `${i === 0 ? "M" : "L"}${sx(s.deqS + s.deqE).toFixed(1)},${sy(s.uniq).toFixed(1)}`).join(" ");
+  out += `<path d="${p1d}" fill="none" stroke="#2563eb" stroke-width="2.5"/>`;
+  out += `<path d="${p2d}" fill="none" stroke="#0f766e" stroke-width="2.5"/>`;
+  const last1 = basicData.snaps[basicData.snaps.length - 1];
+  const last2 = dsData.snaps[dsData.snaps.length - 1];
+  out += `<circle cx="${sx(last1.deq)}" cy="${sy(last1.disc)}" r="4.5" fill="#2563eb"/>`;
+  out += `<text x="${sx(last1.deq) - 4}" y="${sy(last1.disc) - 8}" text-anchor="end" font-size="10" font-weight="700" fill="#1e40af">(${last1.deq}, ${last1.disc})</text>`;
+  out += `<circle cx="${sx(last2.deqS + last2.deqE)}" cy="${sy(last2.uniq)}" r="4.5" fill="#0f766e"/>`;
+  out += `<text x="${sx(last2.deqS + last2.deqE) - 4}" y="${sy(last2.uniq) + 14}" text-anchor="end" font-size="10" font-weight="700" fill="#115e59">(${last2.deqS + last2.deqE}, ${last2.uniq})</text>`;
+  out += `<rect x="${padL}" y="10" width="12" height="4" fill="#2563eb"/><text x="${padL + 16}" y="15" font-size="10.5" font-weight="600" fill="#334155">Basic BFS</text>`;
+  out += `<rect x="${padL + 90}" y="10" width="12" height="4" fill="#0f766e"/><text x="${padL + 106}" y="15" font-size="10.5" font-weight="600" fill="#334155">Double Source BFS</text>`;
+  svg.innerHTML = out;
+}
 
-  document.querySelectorAll("#ext-file-tabs button").forEach((btn) => {
-    btn.addEventListener("click", () => showExtFile(btn.dataset.file));
+function drawFFChart() {
+  const svg = document.getElementById("chart-ff");
+  const W = 460, H = 280, padL = 44, padR = 20, padT = 36, padB = 40;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const maxX = 24, maxY = 26;
+  const sx = x => padL + (x / maxX) * cw;
+  const sy = y => padT + ch - (y / maxY) * ch;
+  let out = "";
+  for (let i = 0; i <= 5; i++) {
+    const yv = i * 5;
+    out += `<line x1="${padL}" y1="${sy(yv)}" x2="${W - padR}" y2="${sy(yv)}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
+    out += `<text x="${padL - 6}" y="${sy(yv) + 4}" text-anchor="end" font-size="10.5" fill="#64748b">${yv}</text>`;
+  }
+  [0, 6, 12, 18, 24].forEach(xv => {
+    out += `<text x="${sx(xv)}" y="${H - 18}" text-anchor="middle" font-size="10.5" fill="#64748b">${xv}</text>`;
   });
-  $("p2-copy").addEventListener("click", () => copyWithFeedback($("p2-copy"), EXT_FILES[state.extFile].code, "Copy Source"));
-  $("p2-dl").addEventListener("click", () => downloadText(EXT_FILES[state.extFile].filename, EXT_FILES[state.extFile].code));
+  out += `<text x="${padL + cw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" fill="#475569">Robot Steps</text>`;
+  const pw = ffData.snaps.map((s, i) => `${i === 0 ? "M" : "L"}${sx(s.step).toFixed(1)},${sy(s.knownWalls).toFixed(1)}`).join(" ");
+  const pd = ffData.snaps.map((s, i) => `${i === 0 ? "M" : "L"}${sx(s.step).toFixed(1)},${sy(s.dist[s.cur[0]][s.cur[1]]).toFixed(1)}`).join(" ");
+  out += `<path d="${pw}" fill="none" stroke="#ea580c" stroke-width="2.4"/>`;
+  out += `<path d="${pd}" fill="none" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="5,3"/>`;
+  ffData.snaps.forEach(s => {
+    if (s.reflooded && !s.isInit) {
+      out += `<circle cx="${sx(s.step)}" cy="${sy(s.knownWalls)}" r="3.6" fill="#fff" stroke="#ea580c" stroke-width="2"/>`;
+    }
+  });
+  out += `<rect x="${padL}" y="10" width="12" height="4" fill="#ea580c"/><text x="${padL + 16}" y="15" font-size="10.5" font-weight="600" fill="#334155">Known Walls (● Re-flood)</text>`;
+  out += `<line x1="${padL + 175}" y1="12" x2="${padL + 190}" y2="12" stroke="#0f766e" stroke-width="2.4" stroke-dasharray="4,2"/><text x="${padL + 194}" y="15" font-size="10.5" font-weight="600" fill="#334155">Remaining Distance</text>`;
+  svg.innerHTML = out;
+}
 
-  // Page 3 bar toggle
-  $("bar-mode-single").addEventListener("click", () => {
-    state.barMode = "single";
-    $("bar-mode-single").classList.add("primary");
-    $("bar-mode-total").classList.remove("primary");
-    renderBarChart();
-  });
-  $("bar-mode-total").addEventListener("click", () => {
-    state.barMode = "total";
-    $("bar-mode-total").classList.add("primary");
-    $("bar-mode-single").classList.remove("primary");
-    renderBarChart();
-  });
+/* ==================== TAB SWITCHING ==================== */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    stopP1(); stopP2(); stopP3();
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  };
+});
 
-  // Boot
-  $("p1-code-view").innerHTML = highlightC(RAW_BFS);
-  renderBFS(BFS_DATA.snaps.length - 1);
-  renderExt(extMax);
-  showExtFile("floodfill");
-  renderComparisonPage();
-})();
+/* ==================== INIT ==================== */
+renderP1();
+renderP2();
+renderP3(null);
+drawBarChart("single");
+drawLineChart();
+drawFFChart();
 </script>
 </body>
 </html>
